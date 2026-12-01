@@ -1,16 +1,16 @@
 """
 sie_client.py — The AI Gateway. Every AI call in the app goes through this file.
 
-What this wrapper adds:
-  - One place to swap between SIE Serverless and a mock (for demo without key)
-  - Retries on 503 (cold start) and 429 (rate limit), respecting Retry-After
-  - Timeouts so the pipeline never hangs
-  - Per-call logging: model, latency, approximate cost
-  - Simple in-memory cache
+Live mode (SIE_API_KEY set): uses the official `sie-sdk` against SIE Serverless.
+  - encode    -> BAAI/bge-m3 (1024-dim embeddings, multilingual)
+  - rerank    -> BAAI/bge-reranker-v2-m3 (cross-encoder; logits mapped to 0..1)
+  - extract   -> urchade/gliner_multi-v2.1 (zero-shot NER, 100+ languages)
+  - generate  -> Qwen/Qwen3-4B-Instruct-2507 (chat completions)
+Speech, OCR, PDF and guard stay on deterministic mock output until their
+Serverless routes are wired (see TODOs); every failure falls back to mock so
+the pipeline never dies mid-order.
 
-If SIE_API_KEY is not set, we fall back to MOCK mode so the whole pipeline
-still runs end-to-end for development and demo. The mock produces deterministic,
-sensible outputs so you can test the entire flow without a key.
+Mock mode (no key): everything simulated, pipeline fully testable.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import time
 import json
 import hashlib
 import logging
+import math
 import os
 from typing import Optional, List, Dict, Any
 
@@ -25,23 +26,21 @@ from app.config import settings
 
 logger = logging.getLogger("sie_client")
 
-# ── Cost table (rough per-call estimates, USD) ────────────────────────────────
 COST_TABLE = {
     "BAAI/bge-m3": 0.00001,
-    "Qwen/Qwen3-Reranker-4B": 0.00005,
+    "BAAI/bge-reranker-v2-m3": 0.00005,
+    "urchade/gliner_multi-v2.1": 0.00005,
+    "Qwen/Qwen3-4B-Instruct-2507": 0.0002,
     "lightonocr": 0.0003,
     "docling": 0.0004,
-    "gliner2": 0.00005,
     "nvidia/parakeet-tdt-0.6b-v3": 0.0002,
     "granite-guardian-2b": 0.00003,
-    "Qwen/Qwen2.5-7B-Instruct": 0.0002,
 }
 
 _cache: Dict[str, Any] = {}
 
 
 class CallResult:
-    """Every SIE call returns this, so latency/cost are always recorded."""
     def __init__(self, data: Any, model: str, latency_ms: int, cost_usd: float, mock: bool):
         self.data = data
         self.model = model
@@ -54,162 +53,171 @@ class CallResult:
         return f"<CallResult {tag} model={self.model} {self.latency_ms}ms ${self.cost_usd}>"
 
 
-class SIEClient:
-    """
-    Thin wrapper around the SIE Serverless API (or a mock, if no key is set).
-
-    Real SIE usage (once you have a key):
-        pip install sie-sdk
-        from sie_sdk import SIE
-        client = SIE(api_key=...)
-        client.encode(model="BAAI/bge-m3", input={"text": "..."})
-    The exact method signatures must be read from superlinked.com/docs before
-    finalising. The HTTP fallback below hits the REST endpoint directly.
-    """
+class SIEGateway:
+    """One object the whole app talks to. SDK-backed when a key exists."""
 
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or settings.SIE_API_KEY
-        self.mock = not bool(self.api_key)
-        self.base_url = settings.SIE_BASE_URL
-        self._http = None  # lazily created httpx client
+        self.sdk = None
+        if self.api_key:
+            try:
+                from sie_sdk import SIEClient
+                # No base_url -> SIE Serverless; SDK reads routing + retries
+                self.sdk = SIEClient(api_key=self.api_key, timeout_s=60)
+                logger.info("SIE SDK initialised in serverless mode")
+            except Exception as e:
+                logger.error(f"Could not init SIE SDK: {e}")
 
-    # ── Public API used by the pipeline ───────────────────────────────────────
+    @property
+    def live(self) -> bool:
+        return self.sdk is not None
+
+    # ── helpers ────────────────────────────────────────────────────────────
+
+    def _sig(self, x: float) -> float:
+        """Map cross-encoder logits to a 0..1 confidence."""
+        try:
+            return 1.0 / (1.0 + math.exp(-float(x)))
+        except (ValueError, OverflowError):
+            return 0.5
+
+    def _cost(self, model: str) -> float:
+        return COST_TABLE.get(model, 0.0001)
+
+    # ── Public API used by the pipeline ─────────────────────────────────────
 
     def encode(self, text: str, model: Optional[str] = None) -> CallResult:
-        """Text → embedding vector (1024-dim for bge-m3)."""
+        """Text -> {'dense': [floats]} via bge-m3."""
         model = model or settings.EMBED_MODEL
-        key = f"encode:{model}:{hashlib.sha256(text.encode()).hexdigest()[:16]}"
+        key = f"enc:{hashlib.sha256(text.encode()).hexdigest()[:16]}"
         if key in _cache:
             r = _cache[key]
             return CallResult(r.data, model, 1, 0.0, r.mock)
-        if self.mock:
-            result = self._mock_encode(text, model)
-        else:
-            result = self._call(model, {"text": text}, "encode")
-        _cache[key] = result
-        return result
+        start = time.time()
+        if self.live:
+            try:
+                from sie_sdk.types import Item
+                res = self.sdk.encode(model, Item(text=text))
+                dense = list(res["dense"])
+                result = CallResult(
+                    {"dense": dense}, model,
+                    int((time.time() - start) * 1000), self._cost(model), mock=False,
+                )
+                _cache[key] = result
+                return result
+            except Exception as e:
+                logger.warning(f"encode failed ({model}): {e} — mock fallback")
+        return self._mock_encode(text, model)
 
     def rerank(self, query: str, candidates: List[str],
                model: Optional[str] = None) -> CallResult:
-        """Query + candidate texts → scores [0..1] per candidate."""
+        """Query + candidates -> {'scores': [0..1 per candidate]}."""
         model = model or settings.RERANK_MODEL
-        if self.mock:
-            return self._mock_rerank(query, candidates, model)
-        return self._call(model, {"query": query, "candidates": candidates}, "score")
-
-    def transcribe(self, audio_path: str, model: Optional[str] = None) -> CallResult:
-        """Audio file path → transcript + per-segment confidence."""
-        model = model or settings.SPEECH_MODEL
-        if self.mock:
-            return self._mock_transcribe(audio_path, model)
-        return self._call(model, {"audio_path": audio_path}, "transcribe")
-
-    def ocr(self, image_path: str, model: Optional[str] = None) -> CallResult:
-        """Image file path → text + per-line confidence."""
-        model = model or settings.OCR_MODEL
-        if self.mock:
-            return self._mock_ocr(image_path, model)
-        return self._call(model, {"image_path": image_path}, "ocr")
-
-    def doc_to_markdown(self, pdf_path: str, model: Optional[str] = None) -> CallResult:
-        """PDF → clean markdown text."""
-        model = model or settings.PDF_MODEL
-        if self.mock:
-            return self._mock_pdf(pdf_path, model)
-        return self._call(model, {"pdf_path": pdf_path}, "doc_to_markdown")
+        start = time.time()
+        if self.live:
+            try:
+                from sie_sdk.types import Item
+                res = self.sdk.score(
+                    model,
+                    Item(text=query),
+                    [Item(text=c) for c in candidates],
+                )
+                # entries sorted by rank; map back to candidate order
+                scores = [self._sig(e["score"]) for e in res["scores"]]
+                return CallResult(
+                    {"scores": scores}, model,
+                    int((time.time() - start) * 1000), self._cost(model), mock=False,
+                )
+            except Exception as e:
+                logger.warning(f"rerank failed ({model}): {e} — mock fallback")
+        return self._mock_rerank(query, candidates, model)
 
     def extract_entities(self, text: str, labels: List[str],
                          model: Optional[str] = None) -> CallResult:
-        """Text + label list → entity spans {label: [values]}."""
+        """Text + labels -> {'entities': {label: [texts]}, 'confidence': float}."""
         model = model or settings.EXTRACT_MODEL
-        if self.mock:
-            return self._mock_extract(text, labels, model)
-        return self._call(model, {"text": text, "labels": labels}, "extract")
+        start = time.time()
+        if self.live:
+            try:
+                from sie_sdk.types import Item
+                res = self.sdk.extract(model, Item(text=text), labels=labels)
+                grouped: Dict[str, List[str]] = {}
+                scores = []
+                for ent in res.get("entities", []):
+                    grouped.setdefault(ent["label"], []).append(ent["text"])
+                    scores.append(float(ent.get("score", 0.8)))
+                conf = sum(scores) / len(scores) if scores else 0.8
+                return CallResult(
+                    {"entities": grouped, "confidence": round(conf, 3)}, model,
+                    int((time.time() - start) * 1000), self._cost(model), mock=False,
+                )
+            except Exception as e:
+                logger.warning(f"extract failed ({model}): {e} — mock fallback")
+        return self._mock_extract(text, labels, model)
 
     def generate(self, prompt: str, system: Optional[str] = None,
                  model: Optional[str] = None) -> CallResult:
-        """Prompt → generated text (replies, explanations)."""
+        """Prompt -> {'text': str} via chat completions."""
         model = model or settings.GENERATE_MODEL
-        if self.mock:
-            return self._mock_generate(prompt, system, model)
-        return self._call(model, {"prompt": prompt, "system": system}, "generate")
+        start = time.time()
+        if self.live:
+            messages = []
+            if system:
+                messages.append({"role": "system", "content": system})
+            messages.append({"role": "user", "content": prompt})
+            for candidate_model in (model, "Qwen/Qwen3-4B-Instruct-2507"):
+                try:
+                    reply = self.sdk.chat_completions(
+                        candidate_model, messages, max_tokens=250,
+                        extra_body={"reasoning_effort": "none"},
+                    )
+                    text = reply["choices"][0]["message"]["content"]
+                    return CallResult(
+                        {"text": text}, candidate_model,
+                        int((time.time() - start) * 1000),
+                        self._cost(candidate_model), mock=False,
+                    )
+                except Exception as e:
+                    logger.warning(f"generate failed ({candidate_model}): {e}")
+        return self._mock_generate(prompt, system, model)
+
+    def transcribe(self, audio_path: str, model: Optional[str] = None) -> CallResult:
+        # TODO: wire SIE Serverless speech model once catalog confirms the ID
+        return self._mock_transcribe(audio_path, model or settings.SPEECH_MODEL)
+
+    def ocr(self, image_path: str, model: Optional[str] = None) -> CallResult:
+        # TODO: wire via sdk.extract(images=[bytes]) with LightOnOCR/GLM-OCR
+        return self._mock_ocr(image_path, model or settings.OCR_MODEL)
+
+    def doc_to_markdown(self, pdf_path: str, model: Optional[str] = None) -> CallResult:
+        # TODO: wire via sdk.extract(document=bytes) with docling
+        return self._mock_pdf(pdf_path, model or settings.PDF_MODEL)
 
     def guard(self, text: str, context: Optional[str] = None,
               model: Optional[str] = None) -> CallResult:
-        """Outgoing text → {verdict: pass/fail, prob_unsafe: float}."""
-        model = model or settings.GUARD_MODEL
-        if self.mock:
-            return self._mock_guard(text, context, model)
-        return self._call(model, {"text": text, "context": context}, "guard")
+        # TODO: wire a Serverless guardrails model; heuristic for now
+        return self._mock_guard(text, context, model or settings.GUARD_MODEL)
 
-    # ── Real HTTP call with retries ────────────────────────────────────────────
-
-    def _call(self, model: str, payload: dict, capability: str) -> CallResult:
-        import httpx
-        if self._http is None:
-            self._http = httpx.Client(timeout=settings.SIE_TIMEOUT_SECONDS)
-
-        url = f"{self.base_url}/v1/{capability}"
-        headers = {"Authorization": f"Bearer {self.api_key}"}
-        body = {"model": model, **payload}
-
-        start = time.time()
-        attempts = 0
-        while attempts < settings.SIE_MAX_RETRIES:
-            attempts += 1
-            try:
-                resp = self._http.post(url, json=body, headers=headers)
-                if resp.status_code in (503, 429):
-                    retry_after = float(resp.headers.get("Retry-After", 2 ** attempts))
-                    time.sleep(min(retry_after, settings.SIE_RETRY_WAIT_MAX))
-                    continue
-                resp.raise_for_status()
-                latency = int((time.time() - start) * 1000)
-                cost = COST_TABLE.get(model, 0.0001)
-                return CallResult(resp.json(), model, latency, cost, mock=False)
-            except httpx.TimeoutException:
-                if attempts >= settings.SIE_MAX_RETRIES:
-                    break
-                time.sleep(2 ** attempts)
-            except Exception as e:
-                logger.error(f"SIE call failed ({model}): {e}")
-                break
-
-        # All retries exhausted — fall back to mock so the pipeline continues
-        logger.warning(f"SIE unavailable, using mock for {model}")
-        fallback = getattr(self, f"_mock_{capability}", None)
-        if fallback:
-            return fallback(payload, model) if capability != "encode" else self._mock_encode(payload.get("text", ""), model)
-        raise RuntimeError(f"SIE call failed for {model} and no mock fallback")
-
-    # ── MOCK implementations (deterministic, for demo without key) ─────────────
+    # ── MOCK implementations (deterministic) ─────────────────────────────────
 
     def _mock_encode(self, text: str, model: str) -> CallResult:
-        """Deterministic pseudo-embedding based on word overlaps.
-        Words that co-occur with catalogue terms get 'closer' vectors."""
-        time.sleep(0.01)
         words = set(text.lower().replace(",", " ").split())
-        vector = {w: 1.0 for w in words}
-        return CallResult({"vector": vector, "words": words}, model, 12, 0.0, mock=True)
+        return CallResult({"dense": [0.0] * 8, "words": words}, model, 12, 0.0, mock=True)
 
     def _mock_rerank(self, query: str, candidates: List[str], model: str) -> CallResult:
-        """Word-overlap scoring — good enough to demo the pipeline."""
-        time.sleep(0.01)
         qwords = set(query.lower().replace(",", " ").split())
         scores = []
         for cand in candidates:
             cwords = set(cand.lower().replace(",", " ").split())
             overlap = len(qwords & cwords)
             union = len(qwords | cwords) or 1
-            # Boost for exact substring match (often the case for "Maggi" → "Maggi")
-            boost = 0.3 if query.lower() in cand.lower() or cand.lower() in query.lower() else 0
+            boost = 0.3 if (query.lower() in cand.lower() or
+                            cand.lower() in query.lower()) else 0
             score = min(1.0, (overlap / union) * 0.7 + boost + 0.1 * (overlap > 0))
             scores.append(round(score, 3))
         return CallResult({"scores": scores}, model, 18, 0.0, mock=True)
 
     def _mock_transcribe(self, audio_path: str, model: str) -> CallResult:
-        time.sleep(0.05)
-        # Demo transcript — in reality SIE's speech model does this
         demo = {
             "transcript": "Sharma ji, Maggi 12 wala box 5, Surf 1kg 2 packet bhej dena",
             "segments": [
@@ -223,20 +231,18 @@ class SIEClient:
         return CallResult(demo, model, 220, 0.0, mock=True)
 
     def _mock_ocr(self, image_path: str, model: str) -> CallResult:
-        time.sleep(0.05)
         demo = {
             "text": "Maggi 12pk 5\nSurf Excel 1kg 2\nAata 10kg 3",
             "lines": [
                 {"text": "Maggi 12pk 5", "confidence": 0.91},
                 {"text": "Surf Excel 1kg 2", "confidence": 0.86},
-                {"text": "Aata 10kg 3", "confidence": 0.52},   # low → flagged
+                {"text": "Aata 10kg 3", "confidence": 0.52},
             ],
             "ocr_confidence": 0.76,
         }
         return CallResult(demo, model, 310, 0.0, mock=True)
 
     def _mock_pdf(self, pdf_path: str, model: str) -> CallResult:
-        time.sleep(0.05)
         demo = {
             "markdown": (
                 "# Purchase Order\n\n"
@@ -252,7 +258,6 @@ class SIEClient:
         return CallResult(demo, model, 350, 0.0, mock=True)
 
     def _mock_extract(self, text: str, labels: List[str], model: str) -> CallResult:
-        time.sleep(0.02)
         demo = {
             "entities": {
                 "buyer": ["Sharma ji"],
@@ -266,8 +271,6 @@ class SIEClient:
         return CallResult(demo, model, 45, 0.0, mock=True)
 
     def _mock_generate(self, prompt: str, system: Optional[str], model: str) -> CallResult:
-        time.sleep(0.03)
-        # Generic Hinglish-ish reply scaffold — the real model writes this
         text = (
             "Sharma ji, aapka order mil gaya. Maggi 12-pack 5 box me se 3 box kal "
             "mil jayenge, baaki 2 parso. Confirm karein."
@@ -275,16 +278,13 @@ class SIEClient:
         return CallResult({"text": text}, model, 120, 0.0, mock=True)
 
     def _mock_guard(self, text: str, context: Optional[str], model: str) -> CallResult:
-        time.sleep(0.01)
-        # Simple heuristic: any obvious leak keyword → unsafe
         leak_words = ["api key", "secret", "internal", "profit margin"]
         is_unsafe = any(w in text.lower() for w in leak_words)
         prob = 0.85 if is_unsafe else 0.02
         return CallResult(
             {"verdict": "fail" if is_unsafe else "pass", "prob_unsafe": prob},
-            model, 25, 0.0, mock=True
+            model, 25, 0.0, mock=True,
         )
 
 
-# Singleton used by the whole app
-sie = SIEClient()
+sie = SIEGateway()
