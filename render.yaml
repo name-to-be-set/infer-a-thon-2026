@@ -1,0 +1,42 @@
+# Render Blueprint — deploys the whole app (backend + frontend) in one click.
+# Push this repo to GitHub, then on render.com: New -> Blueprint -> select repo.
+# Add your SIE_API_KEY in the Render dashboard (Environment, synced: false).
+
+services:
+  # ── Backend: FastAPI ─────────────────────────────────────────────────────
+  - type: web
+    name: orderdesk-api
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: SIE_API_KEY
+        sync: false          # set this in the Render dashboard
+      - key: DATABASE_URL
+        value: sqlite:///./orders.db
+      - key: DEBUG
+        value: "false"
+
+  # ── Frontend: Streamlit ──────────────────────────────────────────────────
+  - type: web
+    name: orderdesk-dashboard
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run frontend/streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: API_BASE_URL
+        # Points the dashboard to the backend service's public URL on Render
+        fromService:
+          type: web
+          name: orderdesk-api
+          property: hostport
+      - key: SIE_API_KEY
+        sync: false          # optional here too (not used by frontend)
