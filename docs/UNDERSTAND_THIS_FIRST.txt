@@ -1,0 +1,569 @@
+
+╔══════════════════════════════════════════════════════════════════════════════════╗
+║          WHATSAPP ORDER DESK AGENT — COMPLETE UNDERSTANDING GUIDE               ║
+║                   For: Infer-a-thon 2026, Track 1                               ║
+╚══════════════════════════════════════════════════════════════════════════════════╝
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1: WHAT ARE WE BUILDING AND WHY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+THE REAL-WORLD PROBLEM:
+  A small wholesale distributor in India (think: a kirana supplier) gets orders
+  over WhatsApp from shop owners. These orders come as:
+    - Voice notes in Hindi/Hinglish
+    - Photos of handwritten lists
+    - PDF purchase orders
+    - Plain text messages like "bhaiya Maggi 12 wala box 5 bhej do"
+
+  Right now a human staff member:
+    1. Reads/listens to each message
+    2. Figures out what the buyer wants
+    3. Checks stock in their head or a register
+    4. Checks if the buyer has unpaid bills
+    5. Types it into a billing system
+    6. Replies to the buyer
+
+  This is slow, error-prone, and doesn't scale.
+
+WHAT WE ARE BUILDING:
+  An AI agent that does all of steps 1-6 automatically, with:
+    - Full audit trail (every decision recorded)
+    - Human approval required before any money-committing action
+    - Confidence scores on every match (so the agent never silently guesses)
+    - A clean dashboard to see everything
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2: THE PIPELINE — HOW ONE MESSAGE FLOWS THROUGH THE SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Think of it as a conveyor belt. A message enters at one end and a decision + reply comes out.
+
+  [BUYER SENDS MESSAGE]
+         │
+         ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 1: INGEST                                                 │
+  │  What: Accept the message. Detect if it's text, voice,         │
+  │        image (photo), or PDF.                                   │
+  │  Code does: Saves the original. Tags the type. No AI here.     │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 2: READ (Convert everything to text)                     │
+  │                                                                 │
+  │  Voice → Speech-to-text AI model → plain text + confidence     │
+  │  Photo → OCR AI model → plain text + confidence per line       │
+  │  PDF   → Doc-to-markdown AI → structured text                  │
+  │  Text  → Already text, just pass through                       │
+  │                                                                 │
+  │  After this step: Everything is plain text, no matter what     │
+  │  format it came in as.                                          │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 3: UNDERSTAND                                             │
+  │  What: Detect language (Hindi, English, Hinglish, Bengali...)  │
+  │        Detect intent: Is this an ORDER? A PAYMENT? A QUERY?    │
+  │  Why: So we don't treat "aaj kya stock hai?" as an order.      │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 4: EXTRACT (Pull out the structured data)                │
+  │  What: From the plain text, extract:                           │
+  │    - Buyer name / shop name                                    │
+  │    - Items list (what they want)                               │
+  │    - Quantities and units                                      │
+  │    - Delivery date                                             │
+  │    - Any price mentioned                                       │
+  │                                                                 │
+  │  Example:                                                       │
+  │  Input:  "bhaiya Maggi 12 wala box 5 bhej dena kal"           │
+  │  Output: { buyer: "?", items: [{name: "Maggi 12 wala box",    │
+  │            qty: 5, unit: "box", date: "tomorrow"}] }           │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 5: MATCH (Find real SKUs for vague names)                │
+  │  This is the hardest step. "Maggi 12 wala box" needs to map    │
+  │  to a real product code like MAG-12PK in your catalogue.       │
+  │                                                                 │
+  │  How it works:                                                  │
+  │    1. Take the item phrase → turn it into a vector (embedding) │
+  │    2. Compare to all product vectors in the catalogue          │
+  │    3. Take top 5 closest matches                               │
+  │    4. Run a reranker to get a precise confidence score         │
+  │    5. Apply threshold rules:                                   │
+  │       Score >= 0.80 AND gap to 2nd place >= 0.10 → ACCEPT      │
+  │       Score 0.50-0.80 OR small gap → ASK the buyer             │
+  │       Score < 0.50 → NO MATCH, never auto-pick                 │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 6: DECIDE (Business rules, pure Python, no AI)           │
+  │  Checks in order:                                              │
+  │    1. Unknown buyer? → ASK for name/shop                       │
+  │    2. Items not matched? → ASK or NO MATCH                     │
+  │    3. Buyer overdue > 30 days? → HOLD for owner               │
+  │    4. Order exceeds credit limit? → HOLD                       │
+  │    5. Stock < qty requested? → PARTIAL (fill what exists)      │
+  │    6. Below minimum order value? → ASK to add items            │
+  │    7. All good → ACCEPT                                        │
+  │                                                                 │
+  │  IMPORTANT: The LLM/AI can only EXPLAIN the decision. It can   │
+  │  NEVER change it. Rules are code, not prompts.                 │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 7: REPLY (Compose the message)                           │
+  │  LLM writes a short reply in the buyer's language:            │
+  │  "Sharma ji, 5 me se 3 Maggi box kal mil jayenge..."          │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 8: GUARD (Safety check on outgoing message)              │
+  │  A guard AI model checks the outgoing message:                 │
+  │    - Does it reveal secrets or internal data?                  │
+  │    - Does it confirm a wrong amount?                           │
+  │    - Is it safe to send?                                       │
+  │  Returns: pass/fail + a probability score                      │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 9: APPROVAL QUEUE                                        │
+  │  If the order commits money (ACCEPT or PARTIAL with items):    │
+  │    → Goes to human approval queue                              │
+  │    → Owner sees: original message, extracted order, decision,  │
+  │      reasons, and can APPROVE / REJECT / EDIT                  │
+  │    → Nothing is "sent" before approval                         │
+  └─────────────────────┬───────────────────────────────────────────┘
+                        │
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  STEP 10: OUTPUT                                               │
+  │    - Order JSON saved to DB                                    │
+  │    - Outbound message JSON saved to DB                         │
+  │    - Audit log entry for every step                            │
+  │    - Mock WhatsApp reply sent (or queued)                      │
+  └─────────────────────────────────────────────────────────────────┘
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3: WHAT IS AN API AND HOW IT WORKS IN THIS PROJECT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+AN API (Application Programming Interface) is a "contract" between two programs.
+  - One side says: "If you send me data in this format, I'll give you back data in this format."
+  - You send a REQUEST. You get back a RESPONSE.
+
+IN THIS PROJECT, we build a FastAPI server. It has these endpoints:
+
+  POST /webhook/message
+    → Buyer (or the demo UI) sends a message here
+    → You send: { "buyer_id": "...", "type": "text", "content": "Maggi 5 box" }
+    → You get back: { "message_id": "MSG-001", "status": "processing" }
+
+  GET /orders
+    → Returns list of all orders with their status
+
+  GET /orders/{id}
+    → Returns ONE order with full details: extracted items, match scores, decision, audit log
+
+  POST /orders/{id}/approve
+    → Owner clicks Approve in the dashboard → this endpoint is called
+    → Changes order status to "approved", triggers reply send
+
+  POST /orders/{id}/reject
+    → Owner rejects. Order marked rejected with reason.
+
+  GET /approvals
+    → List of orders waiting for human approval (the "inbox" for the owner)
+
+  GET /stock
+    → Current stock levels for all products
+
+  POST /stock/{sku}/restock
+    → Mark a product as restocked with new quantity
+    → System logs the event and can notify pending partial orders
+
+  GET /stock/history
+    → Full history of stock changes (restocks, sales, reservations)
+
+  GET /audit
+    → Every step of every pipeline run, with timestamps and latencies
+
+  POST /eval/run
+    → Run the accuracy test over labelled messages
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4: WHAT IS AN LLM AND WHERE EXACTLY IT IS USED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+LLM = Large Language Model. Examples: GPT-4o, Qwen, Gemini.
+
+It is a model that takes text in and produces text out. It understands context,
+language, and can generate fluent human-readable text.
+
+WHERE IT IS USED IN THIS PROJECT:
+
+  1. STEP 4 (Extract) — Structured extraction
+     The LLM reads the plain text and fills a JSON template:
+     Input:  "Maggi 12 wala box 5 bhej dena kal Sharma ji"
+     Prompt: "Extract buyer, items, qty, unit, date from this order text as JSON"
+     Output: { "buyer": "Sharma ji", "items": [{"name": "Maggi 12 wala", ...}] }
+
+  2. STEP 7 (Reply) — Generate outgoing message
+     Input:  Order decision (PARTIAL, 3 of 5 Maggi filled)
+     Prompt: "Write a short polite reply in Hinglish for a kirana shop owner"
+     Output: "Sharma ji, 5 me se 3 Maggi box kal aayenge, 2 parso..."
+
+  3. STEP 6 (Explain) — Human-readable reason for a decision
+     Input:  Rule fired: credit_limit=10000, outstanding=9500, order=800
+     Output: "Aapka credit limit Rs.10,000 hai. Abhi Rs.9,500 pending hai..."
+     NOTE: LLM explains it, but the DECISION (HOLD) was made by Python code, not LLM.
+
+WHERE IT IS NOT USED (important):
+  - Deciding if an order is ACCEPT/PARTIAL/HOLD/ASK → pure Python rules
+  - Matching products to SKUs → embedding + reranker (not LLM)
+  - Checking stock/credit → database query + Python
+  - Guard checking → dedicated guard model, not an LLM
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 5: WHAT IS A GATEWAY AND WHAT IS SIE SERVERLESS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A GATEWAY is a single entry point that routes requests to multiple AI models.
+Instead of connecting to 10 different AI services, you connect to one gateway.
+
+SIE SERVERLESS is that gateway for this project.
+  - Sign up at console.superlinked.com
+  - Get ONE API key
+  - That key gives you access to 15+ specialist models
+
+The models available through SIE that this project uses:
+
+  BAAI/bge-m3
+    What: Embedding model (turns text into a vector of 1024 numbers)
+    Used in: Step 5 (Match)
+    Call: client.encode(model="BAAI/bge-m3", input={"text": "Maggi 12 wala box"})
+
+  Qwen3-Reranker-4B
+    What: Takes a query and multiple candidate texts, scores which is most relevant
+    Used in: Step 5 (Match) — after getting top-5 from embedding
+    Call: client.score(model="qwen3-reranker", ...)
+
+  lightonocr / glm-ocr
+    What: Reads text from images (handwritten lists, printed receipts, etc.)
+    Used in: Step 2 (Read) — when input is a photo
+
+  docling / mineru
+    What: Converts PDF files to clean markdown text
+    Used in: Step 2 (Read) — when input is a PDF
+
+  gliner2 / nuner-zero
+    What: Named Entity Recognition (NER) — tags specific fields in text
+    Used in: Step 4 (Extract) — tags buyer name, item names, quantities, dates
+
+  nvidia/parakeet-tdt-0.6b-v3
+    What: Speech-to-text (voice → text transcript)
+    Used in: Step 2 (Read) — when input is a voice note
+    NOTE: Check Hindi language support before relying on this
+
+  granite-guardian-2b / Qwen3Guard-Gen-4B
+    What: Safety classifier for text
+    Used in: Step 8 (Guard) — checks outgoing messages
+
+YOUR WRAPPER (sie_client.py):
+  Every call to SIE goes through one file: sie_client.py
+  It adds:
+    - Automatic retry if SIE returns 503 (cold start) or 429 (rate limit)
+    - Timeout so the pipeline doesn't hang
+    - Logging: which model was called, how long it took, what it cost
+    - Caching: same query within a session won't call SIE twice
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 6: WHAT IS AN AGENT vs TOOL vs MODEL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+MODEL:
+  A trained AI that takes input and produces output. Example: bge-m3 takes text,
+  returns a vector. A guard model takes text, returns pass/fail.
+  A model is PASSIVE — it just responds when called.
+
+TOOL:
+  A function the pipeline can call to DO something or GET something.
+  Examples in this project:
+    - lookup_stock(sku) → returns current stock count
+    - get_customer_credit(customer_id) → returns credit limit and outstanding
+    - check_overdue(customer_id) → returns overdue days and amount
+    - embed_text(text) → calls SIE bge-m3, returns vector
+    - ocr_image(image_bytes) → calls SIE OCR model, returns text + confidence
+    - create_order(order_data) → saves to database
+
+AGENT:
+  The orchestrator that decides WHICH tools to call and WHEN, based on what it
+  sees at each step. In this project, the "agent" is the pipeline itself — it's
+  not a fully autonomous LLM agent making free-form decisions. The pipeline is
+  deterministic (each step follows a fixed order), but each step calls the right
+  model/tool based on the input type and what came before.
+
+  Specific "agent calls" in this project:
+    - The MATCHING agent: embed → top-k search → rerank → apply threshold
+    - The DECISION agent: run rules in order, collect reasons, return status
+    - The REPLY agent: take decision + buyer language → generate message → guard
+    - The APPROVAL agent: hold order, wait for human event, then release
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 7: ORDER STATUS SYSTEM (DUE TRACKING)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Every order and payment has a tracked status. Here are all possible statuses:
+
+ORDER STATUSES:
+  received          → Message just came in, pipeline starting
+  reading           → Converting voice/image/pdf to text
+  extracting        → Pulling fields from text
+  matching          → Looking up SKUs for item names
+  deciding          → Running business rules
+  awaiting_approval → Decision made, waiting for human approval (money involved)
+  approved          → Owner approved, reply can be sent
+  partially_filled  → PARTIAL decision, some items shipped, some pending stock
+  rejected          → Owner rejected the order
+  cancelled         → Buyer cancelled (or system cancelled due to rule)
+  on_hold           → HOLD by rule (overdue/credit), waiting for resolution
+  asking            → Agent sent ASK back to buyer, waiting for clarification
+  completed         → Fully delivered and payment settled
+
+PAYMENT STATUSES:
+  pending           → Payment due, not yet received
+  received          → Payment received, to be verified
+  verified          → Confirmed in bank/UPI export
+  overdue           → Past due date
+  partial           → Partial payment received
+
+CANCELLED ORDER — SPECIAL FIELD:
+  Every cancelled order records:
+    cancelled_reason: (stock_unavailable | buyer_request | credit_blocked |
+                       duplicate | no_response | other)
+    cancelled_at: timestamp
+    cancelled_by: (system | owner | buyer)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 8: STOCK MANAGEMENT SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STOCK EVENTS (every change to stock is logged):
+  restock           → New inventory added (supplier delivery)
+  reserved          → Stock reserved for a pending approved order
+  released          → Reservation cancelled (order rejected/cancelled)
+  sold              → Stock deducted after delivery confirmed
+  adjustment        → Manual correction (damage, count correction)
+  low_stock_alert   → Automatically fired when stock drops below threshold
+
+RESTOCK ALERT SYSTEM:
+  When a product is restocked:
+    1. Log the restock event with quantity, supplier, timestamp
+    2. Scan for all PARTIAL orders that have pending quantities for this SKU
+    3. If restocked qty can fill a pending order → flag it in the approval queue
+    4. Owner sees: "Restock alert: MAG-12PK now has 20 units. 3 partial orders can be filled."
+    5. Owner can approve fill-from-restock with one click
+
+STOCK DISPLAY ON DASHBOARD:
+  For each product:
+    - Current stock (units available)
+    - Reserved (committed to approved but not yet delivered orders)
+    - Available = current - reserved
+    - Low stock threshold (configurable per SKU)
+    - Red badge when available < threshold
+    - Full history: every stock event with timestamp and reason
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 9: FRONTEND SCREENS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The frontend is built in Streamlit (fastest for hackathon, looks good).
+
+SCREEN 1: INBOX / SIMULATOR (the main screen)
+  - Left: Chat panel — type a message, record a voice note, upload image/PDF
+  - Right: Live pipeline view — shows each step as it runs with its result
+  - Below chat: Most recent 10 messages with their current status badge
+
+SCREEN 2: ORDER TRACKER
+  - Table of all orders
+  - Columns: Order ID, Buyer, Items, Status (colour coded), Due Date, Decision
+  - Filter by: status, buyer, date range
+  - Click any row → go to Order Detail
+  - STATUS BADGES:
+      🟢 Completed    🟡 Awaiting Approval    🔵 Processing
+      🔴 Cancelled    🟠 On Hold              ⚪ Asking
+
+SCREEN 3: ORDER DETAIL
+  - Original message (text/audio player/image)
+  - Extracted fields: buyer, items, qty, unit, date
+  - For each item: SKU matched, confidence score bar, alternatives list
+  - Decision card: ACCEPT / PARTIAL / HOLD / ASK + reason + numbers
+  - Outgoing reply text + guard verdict + probability
+  - Approve / Reject / Edit buttons (if awaiting approval)
+  - Full audit log for this order
+
+SCREEN 4: APPROVAL QUEUE
+  - Cards, one per pending order
+  - Each card: buyer name, order summary, decision reason, amounts
+  - Three buttons: APPROVE (green) | REJECT (red) | EDIT (blue)
+  - Nothing is sent until one of these is clicked
+
+SCREEN 5: STOCK MANAGER
+  - Catalogue table: SKU | Name | Current | Reserved | Available | Threshold | Status
+  - 🔴 red = below threshold  🟡 yellow = near threshold  🟢 green = OK
+  - "Add Restock" button → form: SKU, quantity, supplier, notes → submits
+  - After restock: system shows "X partial orders can now be filled" with links
+  - Stock history tab: timeline of every stock event
+
+SCREEN 6: PAYMENTS & LEDGER
+  - Per-customer view: credit limit, outstanding, overdue days
+  - Payment history table
+  - Import UPI/bank CSV button
+  - Overdue alerts (red if > 30 days)
+
+SCREEN 7: AUDIT LOG
+  - Every pipeline step ever run
+  - Columns: Timestamp | Order ID | Step | Model Used | Latency (ms) | Cost | Result
+  - Filter by order, step, date
+
+SCREEN 8: EVAL / METRICS
+  - Run test set button
+  - Results: match accuracy (%), extraction accuracy (%), ask/hold correctness (%)
+  - Side-by-side: with reranking vs without reranking
+  - Cost summary: total SIE API cost so far
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 10: PROJECT FOLDER STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+whatsapp-order-desk/
+├── .env                          ← API keys (never commit this)
+├── .gitignore                    ← includes .env
+├── requirements.txt              ← all Python dependencies pinned
+├── README.md                     ← 4-line readme + architecture
+│
+├── app/
+│   ├── main.py                   ← FastAPI app, all routes
+│   ├── config.py                 ← all thresholds, rules, constants
+│   ├── database.py               ← SQLite connection, table creation
+│   ├── models.py                 ← SQLModel/Pydantic table definitions
+│   ├── schemas.py                ← Pydantic request/response schemas
+│   ├── sie_client.py             ← SIE gateway wrapper (retries, logging)
+│   │
+│   ├── pipeline/
+│   │   ├── ingest.py             ← Step 1: type detection
+│   │   ├── read.py               ← Step 2: speech/ocr/pdf → text
+│   │   ├── understand.py         ← Step 3: language + intent
+│   │   ├── extract.py            ← Step 4: text → Order JSON
+│   │   ├── match.py              ← Step 5: embed → rerank → score
+│   │   ├── decide.py             ← Step 6: rules → ACCEPT/PARTIAL/HOLD/ASK
+│   │   ├── reply.py              ← Step 7: generate reply
+│   │   └── guard.py              ← Step 8: safety check
+│   │
+│   ├── services/
+│   │   ├── approval.py           ← Approval queue logic
+│   │   ├── stock.py              ← Stock management, restock alerts
+│   │   ├── audit.py              ← Audit log writer
+│   │   └── eval.py               ← Evaluation harness
+│   │
+│   └── data/
+│       ├── seed_data.py          ← Creates fake catalogue, customers, stock
+│       ├── catalogue.csv         ← 25 SKUs with names, prices, stock
+│       ├── customers.csv         ← 10 buyers with credit limits
+│       └── test_messages.json    ← 30+ labelled messages for eval
+│
+├── frontend/
+│   └── streamlit_app.py          ← All Streamlit screens
+│
+└── docs/
+    ├── UNDERSTAND_THIS_FIRST.txt ← This file
+    └── architecture.md           ← Diagram + component descriptions
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 11: THE DUE RECORD — WHAT IS TRACKED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A "due" is any amount a buyer owes.
+
+TRACKED PER CUSTOMER:
+  total_outstanding:  sum of all unpaid invoices
+  overdue_amount:     portion that is past the due date
+  overdue_days:       how many days since the oldest unpaid invoice was due
+  credit_limit:       maximum allowed outstanding at any time
+  available_credit:   credit_limit - total_outstanding
+
+RULES USING DUE DATA:
+  - If overdue_days > 30 → HOLD any new order (must have owner approval)
+  - If total_outstanding + this_order > credit_limit → HOLD
+  - Both rules show exact numbers in the reason:
+    "Credit limit Rs.10,000. Currently owed Rs.9,500. This order Rs.800.
+     Total Rs.10,300 would exceed limit by Rs.300."
+
+DUE RECORD FILE:
+  A separate page on the dashboard shows:
+    - Each customer
+    - What they owe (invoice by invoice)
+    - Due dates
+    - Overdue days highlighted in red
+    - Payment history
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 12: CONFIDENCE AND THE "NEVER GUESS SILENTLY" RULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This is one of the most important design decisions in the system.
+
+The agent ALWAYS attaches a confidence score to uncertain values.
+Based on the score, it takes one of three actions:
+  HIGH (>= 0.80, gap >= 0.10): Accept silently, proceed
+  MEDIUM (0.50-0.80 or small gap): Ask the buyer to confirm
+  LOW (< 0.50): Reject the match, flag as unknown, never substitute
+
+This applies to:
+  - Product name matching (embedding + rerank score)
+  - Buyer name matching (same method)
+  - OCR line confidence (is this text clear enough to trust?)
+  - Speech-to-text segment confidence (was this word heard clearly?)
+
+All thresholds live in config.py so they can be changed in one place and shown
+on the dashboard.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 13: QUICK REFERENCE — MODEL → TASK MAP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  BAAI/bge-m3             → embed text to vector (matching step)
+  Qwen3-Reranker-4B       → rerank candidates, return confidence score
+  lightonocr / glm-ocr    → read handwritten/printed image → text
+  docling / mineru        → PDF → clean markdown text
+  gliner2 / nuner-zero    → extract entities (buyer, item, qty, date) from text
+  parakeet-tdt-0.6b-v3    → voice note → transcript
+  granite-guardian-2b     → check outgoing message is safe
+  Qwen (generation)       → compose reply, explain decisions
+  classify (SIE)          → detect language, detect intent
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+END OF UNDERSTANDING GUIDE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

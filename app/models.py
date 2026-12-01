@@ -1,0 +1,261 @@
+"""
+models.py — SQLModel table definitions (database schema).
+Every table that gets stored in SQLite is defined here.
+"""
+
+from sqlmodel import SQLModel, Field, Relationship
+from typing import Optional, List
+from datetime import datetime, timezone
+from enum import Enum
+import json
+
+
+# ── Enums ─────────────────────────────────────────────────────────────────────
+
+class MessageType(str, Enum):
+    text = "text"
+    voice = "voice"
+    image = "image"
+    pdf = "pdf"
+    payment_export = "payment_export"
+
+
+class OrderStatus(str, Enum):
+    received = "received"
+    reading = "reading"
+    extracting = "extracting"
+    matching = "matching"
+    deciding = "deciding"
+    awaiting_approval = "awaiting_approval"
+    approved = "approved"
+    partially_filled = "partially_filled"
+    rejected = "rejected"
+    cancelled = "cancelled"
+    on_hold = "on_hold"
+    asking = "asking"
+    completed = "completed"
+
+
+class DecisionStatus(str, Enum):
+    ACCEPT = "ACCEPT"
+    PARTIAL = "PARTIAL"
+    HOLD = "HOLD"
+    ASK = "ASK"
+    NO_MATCH = "NO_MATCH"
+
+
+class PaymentStatus(str, Enum):
+    pending = "pending"
+    received = "received"
+    verified = "verified"
+    overdue = "overdue"
+    partial = "partial"
+
+
+class StockEventType(str, Enum):
+    restock = "restock"
+    reserved = "reserved"
+    released = "released"
+    sold = "sold"
+    adjustment = "adjustment"
+    low_stock_alert = "low_stock_alert"
+
+
+class ApprovalState(str, Enum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+    edited = "edited"
+
+
+class CancelledReason(str, Enum):
+    stock_unavailable = "stock_unavailable"
+    buyer_request = "buyer_request"
+    credit_blocked = "credit_blocked"
+    duplicate = "duplicate"
+    no_response = "no_response"
+    other = "other"
+
+
+# ── Catalogue ─────────────────────────────────────────────────────────────────
+
+class Catalogue(SQLModel, table=True):
+    __tablename__ = "catalogue"
+    sku: str = Field(primary_key=True)
+    name: str
+    aliases: str = Field(default="[]")           # JSON list of alternate names
+    unit: str = Field(default="unit")
+    pack_size: Optional[int] = None
+    price: float
+    stock: int = Field(default=0)
+    low_stock_threshold: int = Field(default=5)
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def get_aliases(self) -> List[str]:
+        return json.loads(self.aliases)
+
+
+# ── Customers ─────────────────────────────────────────────────────────────────
+
+class Customer(SQLModel, table=True):
+    __tablename__ = "customers"
+    id: str = Field(primary_key=True)
+    name: str
+    aliases: str = Field(default="[]")           # JSON list of alternate names/shop names
+    phone: Optional[str] = None
+    credit_limit: float = Field(default=10000.0)
+    outstanding: float = Field(default=0.0)
+    overdue_days: int = Field(default=0)
+    overdue_amount: float = Field(default=0.0)
+    language: str = Field(default="hi-en")
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def available_credit(self) -> float:
+        return self.credit_limit - self.outstanding
+
+    def get_aliases(self) -> List[str]:
+        return json.loads(self.aliases)
+
+
+# ── Payments ──────────────────────────────────────────────────────────────────
+
+class Payment(SQLModel, table=True):
+    __tablename__ = "payments"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    customer_id: str = Field(foreign_key="customers.id")
+    order_id: Optional[str] = None
+    date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    due_date: Optional[datetime] = None
+    amount: float
+    amount_received: float = Field(default=0.0)
+    mode: str = Field(default="unknown")          # UPI, cash, bank
+    status: PaymentStatus = Field(default=PaymentStatus.pending)
+    reference: Optional[str] = None               # UPI transaction ref
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ── Orders ────────────────────────────────────────────────────────────────────
+
+class Order(SQLModel, table=True):
+    __tablename__ = "orders"
+    id: str = Field(primary_key=True)             # e.g. ORD-0007
+    message_id: Optional[str] = None
+    source_type: MessageType = Field(default=MessageType.text)
+    source_language: str = Field(default="hi-en")
+    raw_text: Optional[str] = None
+    buyer_raw: Optional[str] = None
+    customer_id: Optional[str] = None
+    customer_match_score: Optional[float] = None
+    status: OrderStatus = Field(default=OrderStatus.received)
+    decision: Optional[str] = None                # DecisionStatus value
+    decision_reasons: str = Field(default="[]")   # JSON list of reason strings
+    needs_approval: bool = Field(default=False)
+    approval_state: ApprovalState = Field(default=ApprovalState.pending)
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    total_value: Optional[float] = None
+    requested_date: Optional[datetime] = None
+    cancelled_reason: Optional[str] = None
+    cancelled_at: Optional[datetime] = None
+    cancelled_by: Optional[str] = None
+    message_hash: Optional[str] = None            # For duplicate detection
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def get_reasons(self) -> List[str]:
+        return json.loads(self.decision_reasons)
+
+
+# ── Order Items ───────────────────────────────────────────────────────────────
+
+class OrderItem(SQLModel, table=True):
+    __tablename__ = "order_items"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: str = Field(foreign_key="orders.id")
+    raw_text: str                                  # What buyer said
+    sku: Optional[str] = None                      # Matched SKU
+    name: Optional[str] = None                     # Product name from catalogue
+    qty_requested: float = Field(default=0)
+    qty_filled: float = Field(default=0)
+    qty_pending: float = Field(default=0)
+    unit: Optional[str] = None
+    unit_price: Optional[float] = None
+    match_score: Optional[float] = None
+    alternatives: str = Field(default="[]")       # JSON list of {sku, score}
+    item_status: str = Field(default="pending")   # matched|no_match|ask|pending
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def get_alternatives(self):
+        return json.loads(self.alternatives)
+
+
+# ── Stock Events ──────────────────────────────────────────────────────────────
+
+class StockEvent(SQLModel, table=True):
+    __tablename__ = "stock_events"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    sku: str = Field(default="", foreign_key="catalogue.sku")
+    event_type: StockEventType
+    quantity_change: int                           # positive = added, negative = removed
+    quantity_after: int                            # stock level after the event
+    order_id: Optional[str] = None                # linked order if applicable
+    supplier: Optional[str] = None                # for restock events
+    notes: Optional[str] = None
+    created_by: str = Field(default="system")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ── Outbound Messages ─────────────────────────────────────────────────────────
+
+class OutboundMessage(SQLModel, table=True):
+    __tablename__ = "messages"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: str = Field(foreign_key="orders.id")
+    to_customer: str
+    language: str = Field(default="hi-en")
+    text: str
+    guard_model: Optional[str] = None
+    guard_verdict: Optional[str] = None           # pass / fail
+    guard_prob_unsafe: Optional[float] = None
+    commits_money: bool = Field(default=False)
+    release_state: str = Field(default="after_approval")  # after_approval / immediate
+    sent_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ── Audit Log ─────────────────────────────────────────────────────────────────
+
+class AuditEntry(SQLModel, table=True):
+    __tablename__ = "audit"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: Optional[str] = None
+    message_id: Optional[str] = None
+    step: str                                     # ingest|read|understand|extract|match|decide|reply|guard
+    input_summary: Optional[str] = None
+    output_summary: Optional[str] = None
+    model_used: Optional[str] = None
+    latency_ms: Optional[int] = None
+    cost_usd: Optional[float] = None
+    success: bool = Field(default=True)
+    error_message: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ── Eval Labels ───────────────────────────────────────────────────────────────
+
+class EvalLabel(SQLModel, table=True):
+    __tablename__ = "eval_labels"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    input_text: str
+    input_type: MessageType = Field(default=MessageType.text)
+    expected_decision: str
+    expected_items: str = Field(default="[]")     # JSON
+    expected_buyer: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
