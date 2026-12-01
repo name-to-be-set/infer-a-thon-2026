@@ -241,7 +241,7 @@ if page == "📥 Inbox / Simulator":
                         st.markdown(
                             f"{icon} **{step['step'].upper()}** "
                             f"{'— ' + str(ms) + 'ms' if ms else ''} "
-                            f"— {step.get('output_summary', '')[:80]}"
+                            f"— {(step.get('output_summary') or '')[:80]}"
                         )
                 else:
                     st.info("Pipeline still running... refresh in a moment.")
@@ -331,7 +331,7 @@ elif page == "📋 Order Tracker":
                 if detail:
                     c1, c2 = st.columns(2)
                     c1.markdown(f"**Source:** {detail.get('source_type')} / {detail.get('source_language')}")
-                    c1.markdown(f"**Message:** {detail.get('raw_text', '')[:200]}")
+                    c1.markdown(f"**Message:** {(detail.get('raw_text') or '')[:200]}")
                     c2.markdown(f"**Decision:** {DECISION_ICONS.get(dec, '?')} **{dec}**")
                     for r in detail.get("decision_reasons", []):
                         c2.warning(r)
@@ -357,7 +357,7 @@ elif page == "📋 Order Tracker":
 
                     msg_out = detail.get("outbound_message")
                     if msg_out:
-                        st.markdown(f"**Reply:** `{msg_out.get('text', '')[:200]}`")
+                        st.markdown(f"**Reply:** `{(msg_out.get('text') or '')[:200]}`")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -815,4 +815,5 @@ WhatsApp / Upload
                 color_discrete_sequence=px.colors.qualitative.Set3,
             )
             st.plotly_chart(fig, use_container_width=True)
+
 
