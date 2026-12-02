@@ -348,6 +348,7 @@ class DistributorService:
             product = self.session.get(Catalogue, line_item.sku)
             if product:
                 product.stock += qty_received
+                product.stock_qty = product.stock
                 product.updated_at = datetime.now()
                 self.session.add(product)
             

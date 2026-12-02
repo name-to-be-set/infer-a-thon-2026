@@ -27,7 +27,12 @@ def log(
     success: bool = True,
     error_message: Optional[str] = None,
 ) -> AuditEntry:
+    event_time = datetime.now(timezone.utc)
     entry = AuditEntry(
+        time=event_time,
+        actor="agent",
+        action=step,
+        details=output_summary[:500] if output_summary else None,
         order_id=order_id,
         message_id=message_id,
         step=step,
@@ -38,7 +43,7 @@ def log(
         cost_usd=cost_usd,
         success=success,
         error_message=error_message,
-        created_at=datetime.now(timezone.utc),
+        created_at=event_time,
     )
     session.add(entry)
     session.commit()

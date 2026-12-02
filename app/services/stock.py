@@ -85,6 +85,7 @@ def restock(
 
     new_stock = prod.stock + quantity
     prod.stock = new_stock
+    prod.stock_qty = new_stock
     prod.updated_at = datetime.now(timezone.utc)
     session.add(prod)
 
@@ -119,6 +120,7 @@ def adjust(
 
     new_stock = max(0, prod.stock + quantity_change)
     prod.stock = new_stock
+    prod.stock_qty = new_stock
     prod.updated_at = datetime.now(timezone.utc)
     session.add(prod)
 
@@ -159,6 +161,7 @@ def sell(session: Session, sku: str, qty: float, order_id: str):
     if not prod:
         return
     prod.stock = max(0, prod.stock - int(qty))
+    prod.stock_qty = prod.stock
     prod.updated_at = datetime.now(timezone.utc)
     session.add(prod)
     event = StockEvent(

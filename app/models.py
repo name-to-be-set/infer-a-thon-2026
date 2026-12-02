@@ -22,6 +22,11 @@ class MessageType(str, Enum):
 
 class OrderStatus(str, Enum):
     received = "received"
+    quoted = "quoted"
+    awaiting_payment = "awaiting_payment"
+    payment_verified = "payment_verified"
+    delivery_requested = "delivery_requested"
+    delivered = "delivered"
     reading = "reading"
     extracting = "extracting"
     matching = "matching"
@@ -48,6 +53,7 @@ class PaymentStatus(str, Enum):
     pending = "pending"
     received = "received"
     verified = "verified"
+    rejected = "rejected"
     overdue = "overdue"
     partial = "partial"
 
@@ -82,12 +88,15 @@ class CancelledReason(str, Enum):
 class Catalogue(SQLModel, table=True):
     __tablename__ = "catalogue"
     sku: str = Field(primary_key=True)
+    id: Optional[int] = Field(default=None, unique=True)
     name: str
     aliases: str = Field(default="[]")           # JSON list of alternate names
     unit: str = Field(default="unit")
     pack_size: Optional[int] = None
     price: float
+    unit_price: float = Field(default=0.0)
     stock: int = Field(default=0)
+    stock_qty: int = Field(default=0)
     low_stock_threshold: int = Field(default=5)
     is_active: bool = Field(default=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -107,6 +116,7 @@ class Customer(SQLModel, table=True):
     phone: Optional[str] = None
     credit_limit: float = Field(default=10000.0)
     outstanding: float = Field(default=0.0)
+    khata_balance: float = Field(default=0.0)
     overdue_days: int = Field(default=0)
     overdue_amount: float = Field(default=0.0)
     language: str = Field(default="hi-en")
@@ -132,8 +142,10 @@ class Payment(SQLModel, table=True):
     amount: float
     amount_received: float = Field(default=0.0)
     mode: str = Field(default="unknown")          # UPI, cash, bank
+    method: str = Field(default="unknown")
     status: PaymentStatus = Field(default=PaymentStatus.pending)
     reference: Optional[str] = None               # UPI transaction ref
+    proof_image: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -158,6 +170,7 @@ class Order(SQLModel, table=True):
     approved_by: Optional[str] = None
     approved_at: Optional[datetime] = None
     total_value: Optional[float] = None
+    total: Optional[float] = None
     requested_date: Optional[datetime] = None
     cancelled_reason: Optional[str] = None
     cancelled_at: Optional[datetime] = None
@@ -178,8 +191,11 @@ class OrderItem(SQLModel, table=True):
     order_id: str = Field(foreign_key="orders.id")
     raw_text: str                                  # What buyer said
     sku: Optional[str] = None                      # Matched SKU
+    product_id: Optional[int] = Field(default=None, foreign_key="catalogue.id")
     name: Optional[str] = None                     # Product name from catalogue
     qty_requested: float = Field(default=0)
+    qty: Optional[float] = None
+    line_total: Optional[float] = None
     qty_filled: float = Field(default=0)
     qty_pending: float = Field(default=0)
     unit: Optional[str] = None
@@ -232,6 +248,10 @@ class OutboundMessage(SQLModel, table=True):
 class AuditEntry(SQLModel, table=True):
     __tablename__ = "audit"
     id: Optional[int] = Field(default=None, primary_key=True)
+    time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    actor: str = Field(default="agent")
+    action: str = Field(default="pipeline_step")
+    details: Optional[str] = None
     order_id: Optional[str] = None
     message_id: Optional[str] = None
     step: str                                     # ingest|read|understand|extract|match|decide|reply|guard
@@ -243,6 +263,35 @@ class AuditEntry(SQLModel, table=True):
     success: bool = Field(default=True)
     error_message: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class Incoming(SQLModel, table=True):
+    __tablename__ = "incoming"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    product_id: int = Field(foreign_key="catalogue.id")
+    qty: int
+    expected_date: datetime
+    supplier: Optional[str] = None
+
+
+class Invoice(SQLModel, table=True):
+    __tablename__ = "invoices"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: str = Field(foreign_key="orders.id")
+    total: float
+    paid_amount: float = Field(default=0.0)
+    khata_amount: float = Field(default=0.0)
+    status: str = Field(default="pending")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class Delivery(SQLModel, table=True):
+    __tablename__ = "deliveries"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: str = Field(foreign_key="orders.id")
+    partner: str
+    status: str = Field(default="requested")
+    requested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # ── Eval Labels ───────────────────────────────────────────────────────────────

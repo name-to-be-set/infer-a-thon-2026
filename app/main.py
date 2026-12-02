@@ -14,7 +14,7 @@ from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
-from app.database import create_db_and_tables, get_session
+from app.database import create_db_and_tables, engine, get_session
 from app.models import (
     Order, OrderItem, Customer, Catalogue, Payment, OutboundMessage,
     AuditEntry, StockEvent, OrderStatus, ApprovalState, DecisionStatus,
@@ -51,9 +51,11 @@ app.add_middleware(
 @app.on_event("startup")
 def startup():
     create_db_and_tables()
-    # Auto-seed if DB is empty
-    from app.data.seed_data import seed
-    seed()
+    with Session(engine) as session:
+        database_is_empty = session.exec(select(Catalogue)).first() is None
+    if database_is_empty:
+        from app.data.seed_data import seed
+        seed()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -77,22 +79,26 @@ async def receive_message(
     """
     from app.pipeline.ingest import detect_type, make_message_hash, is_duplicate
 
-    # Save uploaded file if any
+    # Read uploaded bytes once so duplicate detection is based on content.
     file_path = None
     filename = None
+    file_bytes = None
     if file and file.filename:
         filename = file.filename
-        file_path = os.path.join(UPLOAD_DIR, f"{uuid.uuid4()}_{filename}")
-        with open(file_path, "wb") as f:
-            f.write(await file.read())
+        file_bytes = await file.read()
 
     detected_type = detect_type(msg_type, filename)
-    text_for_hash = content or (filename or "")
+    text_for_hash = content if content is not None else (file_bytes or filename or "")
     msg_hash = make_message_hash(buyer_raw or buyer_id or "unknown", text_for_hash)
 
     # Duplicate check
     if is_duplicate(session, msg_hash):
         raise HTTPException(status_code=409, detail="Duplicate message detected within the last 2 hours.")
+
+    if filename and file_bytes is not None:
+        file_path = os.path.join(UPLOAD_DIR, f"{uuid.uuid4()}_{filename}")
+        with open(file_path, "wb") as f:
+            f.write(file_bytes)
 
     # Create order stub
     order_id = f"ORD-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')[:18]}"
@@ -127,6 +133,126 @@ async def receive_message(
         status="received",
         message="Pipeline started. Poll /orders/{id} for status.",
     )
+
+
+def _handle_payment_split_message(session: Session, order: Order, text: str) -> bool:
+    """Attach a payment split reply to the customer's latest open order."""
+    from app.pipeline import guard, match, reply
+    from app.services.payment import PaymentService
+
+    amount_now = reply.payment_split_amount(text)
+    if amount_now is None:
+        return False
+
+    customer = session.get(Customer, order.customer_id) if order.customer_id else None
+    if not customer and order.customer_id:
+        customer = session.exec(
+            select(Customer).where(Customer.phone == order.customer_id)
+        ).first()
+    if not customer and order.buyer_raw:
+        customer_match = match.match_buyer(session, order.buyer_raw)
+        if customer_match.status == "matched" and customer_match.best:
+            customer = session.get(Customer, customer_match.best.sku)
+
+    prior_order = None
+    if customer:
+        order.customer_id = customer.id
+        prior_order = session.exec(
+            select(Order)
+            .where(
+                Order.customer_id == customer.id,
+                Order.id != order.id,
+                Order.total_value.is_not(None),
+                Order.total_value > 0,
+                Order.status.in_([
+                    OrderStatus.awaiting_approval,
+                    OrderStatus.approved,
+                    OrderStatus.awaiting_payment,
+                    OrderStatus.quoted,
+                    OrderStatus.partially_filled,
+                ]),
+            )
+            .order_by(Order.created_at.desc())
+        ).first()
+
+    valid_order = bool(
+        prior_order
+        and prior_order.total_value is not None
+        and 0 <= amount_now <= prior_order.total_value
+    )
+    if valid_order:
+        proposal = PaymentService(session).propose_partial_payment(
+            customer_id=customer.id,
+            order_id=prior_order.id,
+            amount_now=amount_now,
+            order_total=prior_order.total_value,
+        )
+        split = {
+            "pay_now": proposal["pay_now"],
+            "khata": proposal["khata"],
+        }
+        source_order = prior_order
+        decision_status = "ASK"
+        order.status = OrderStatus.awaiting_payment
+        order.decision = "ASK"
+        order.decision_reasons = json.dumps(
+            ["Payment split awaiting customer confirmation."]
+        )
+        order.needs_approval = False
+    else:
+        split = None
+        source_order = order
+        decision_status = "HOLD"
+        order.status = OrderStatus.on_hold
+        order.decision = "HOLD"
+        order.decision_reasons = json.dumps(["Shopkeeper review required."])
+        order.needs_approval = True
+        order.approval_state = ApprovalState.pending
+
+    order.source_language = order.source_language or "hi-en"
+    session.add(order)
+    session.commit()
+
+    buyer_name = customer.name if customer else (order.buyer_raw or "valued customer")
+    reply_text = reply.compose_reply(
+        decision_status=decision_status,
+        reasons=[],
+        filled_items=[],
+        pending_items=[],
+        ask_fields=[],
+        buyer_name=buyer_name,
+        language=order.source_language,
+        total_value=float(source_order.total_value or 0),
+        session=session,
+        order_id=source_order.id,
+        payment_split=split,
+    )
+    guard_result = guard.check(reply_text, order_context=decision_status)
+    if guard_result.blocked:
+        reply_text = reply.neutral_safe_reply(buyer_name, order.source_language)
+        replacement_guard = guard.check(reply_text, order_context=decision_status)
+        if replacement_guard.blocked:
+            raise RuntimeError("Neutral guard replacement was blocked")
+
+    session.add(OutboundMessage(
+        order_id=order.id,
+        to_customer=customer.id if customer else order.buyer_raw or "unknown",
+        language=order.source_language,
+        text=reply_text,
+        guard_model=guard_result.model,
+        guard_verdict=guard_result.verdict,
+        guard_prob_unsafe=guard_result.prob_unsafe,
+        commits_money=False,
+        release_state="immediate",
+    ))
+    session.commit()
+    audit_svc.log(
+        session,
+        "reply",
+        order_id=order.id,
+        output_summary=f"payment_split={'proposed' if valid_order else 'shopkeeper_handover'}",
+    )
+    return True
 
 
 def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional[str]):
@@ -166,6 +292,13 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                           input_summary=text[:200],
                           output_summary=f"lang={und.language} intent={und.intent}")
 
+            if (
+                und.intent not in ("order", "change")
+                and reply.payment_split_amount(text) is not None
+                and _handle_payment_split_message(session, order, text)
+            ):
+                return
+
             # ── STEP 4: EXTRACT ───────────────────────────────────────────────
             order.status = OrderStatus.extracting
             session.add(order)
@@ -187,11 +320,26 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                 return
 
             if not ext.items:
+                decision = decide.decide(
+                    session=session,
+                    customer_id=order.customer_id,
+                    matched_items=[],
+                    unmatched_items=[],
+                    ask_items=[],
+                    buyer_raw=order.buyer_raw,
+                    missing_fields=ext.missing_fields or ["items", "quantity"],
+                )
                 order.status = OrderStatus.asking
-                order.decision = "ASK"
-                order.decision_reasons = json.dumps(["Could not find any order items in the message. Please list items with quantities."])
+                order.decision = decision.status
+                order.decision_reasons = json.dumps(decision.reasons)
                 session.add(order)
                 session.commit()
+                audit_svc.log(
+                    session,
+                    "decide",
+                    order_id=order_id,
+                    output_summary=f"decision={decision.status} reasons={decision.reasons}",
+                )
                 return
 
             # ── STEP 5: MATCH ─────────────────────────────────────────────────
@@ -220,8 +368,11 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                     order_id=order_id,
                     raw_text=raw_item.text,
                     sku=item_match.best.sku if item_match.best and item_match.status == "matched" else None,
+                    product_id=catalogue_item.id if catalogue_item else None,
                     name=catalogue_item.name if catalogue_item else None,
                     qty_requested=raw_item.qty,
+                    qty=raw_item.qty,
+                    line_total=(catalogue_item.price * raw_item.qty) if catalogue_item else None,
                     qty_filled=0,
                     qty_pending=raw_item.qty,
                     unit=raw_item.unit,
@@ -264,7 +415,16 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                 unmatched_items=unmatched_items,
                 ask_items=ask_items,
                 buyer_raw=order.buyer_raw,
+                missing_fields=[
+                    field for field in ext.missing_fields
+                    if field in ("item", "quantity")
+                ],
             )
+            handover_required = reply.requires_handover(text)
+            if handover_required:
+                dec.status = "HOLD"
+                dec.needs_approval = True
+                dec.reasons.append("Shopkeeper review required.")
 
             # Update order items with fill amounts
             order_items = session.exec(
@@ -277,6 +437,7 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                         if fd.sku == oi.sku:
                             oi.qty_filled = fd.qty_to_fill
                             oi.qty_pending = fd.qty_to_fill - fd.qty_to_fill   # 0 if fully filled
+                            oi.line_total = (oi.unit_price or 0) * fd.qty_to_fill
                             session.add(oi)
                     for pd in dec.pending:
                         if pd.sku == oi.sku:
@@ -286,6 +447,7 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
             order.decision = dec.status
             order.decision_reasons = json.dumps(dec.reasons)
             order.total_value = dec.total_value
+            order.total = dec.total_value
             order.needs_approval = dec.needs_approval
             order.requested_date = datetime.now(timezone.utc) + timedelta(days=ext.requested_date_offset)
 
@@ -303,23 +465,49 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                           output_summary=f"decision={dec.status} reasons={dec.reasons[:1]}")
 
             # ── STEP 7: REPLY ─────────────────────────────────────────────────
-            buyer_name = order.buyer_raw or "valued customer"
+            matched_customer = session.get(Customer, order.customer_id) if order.customer_id else None
+            buyer_name = matched_customer.name if matched_customer else (
+                order.buyer_raw or "valued customer"
+            )
             reply_text = reply.compose_reply(
                 decision_status=dec.status,
                 reasons=dec.reasons,
-                filled_items=[{"name": f.name, "sku": f.sku, "qty_to_fill": f.qty_to_fill} for f in dec.filled],
-                pending_items=[{"name": p.name, "qty_pending": p.qty_pending} for p in dec.pending],
+                filled_items=[
+                    {
+                        "name": item.name,
+                        "sku": item.sku,
+                        "qty_to_fill": item.qty_to_fill,
+                        "qty_requested": item.qty_requested,
+                        "qty_pending": item.qty_pending,
+                        "unit_price": item.unit_price,
+                    }
+                    for item in dec.filled
+                ],
+                pending_items=[
+                    {
+                        "name": item.name,
+                        "sku": item.sku,
+                        "qty_requested": item.qty_requested,
+                        "qty_pending": item.qty_pending,
+                        "unit_price": item.unit_price,
+                    }
+                    for item in dec.pending
+                ],
                 ask_fields=dec.ask_fields,
                 buyer_name=buyer_name,
                 language=order.source_language,
                 total_value=dec.total_value,
                 session=session,
+                order_id=order_id,
             )
 
             # ── STEP 8: GUARD ─────────────────────────────────────────────────
             guard_result = guard.check(reply_text, order_context=dec.status)
             if guard_result.blocked:
-                reply_text = "Order received. Owner will confirm shortly."
+                reply_text = reply.neutral_safe_reply(buyer_name, order.source_language)
+                replacement_guard = guard.check(reply_text, order_context=dec.status)
+                if replacement_guard.blocked:
+                    raise RuntimeError("Neutral guard replacement was blocked")
 
             msg = OutboundMessage(
                 order_id=order_id,

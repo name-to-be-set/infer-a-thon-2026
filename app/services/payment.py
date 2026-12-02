@@ -10,7 +10,7 @@ Handles:
 
 from datetime import datetime, timedelta, timezone
 from sqlmodel import Session, select
-from app.models import Payment, PaymentStatus, Order, Customer
+from app.models import Invoice, Payment, PaymentStatus, Order, Customer
 from typing import Dict
 
 
@@ -37,6 +37,7 @@ class PaymentService:
             amount_received=amount,
             reference=reference,
             mode=mode,
+            method=mode,
             status=PaymentStatus.pending,
             notes=notes,
             date=datetime.now(timezone.utc)
@@ -116,7 +117,7 @@ class PaymentService:
         if not payment:
             raise ValueError(f"Payment {payment_id} not found")
         
-        payment.status = PaymentStatus.pending  # Stays pending, can try again
+        payment.status = PaymentStatus.rejected
         if reason:
             payment.notes = f"Rejected: {reason}"
         
@@ -152,6 +153,7 @@ class PaymentService:
         customer = self.session.get(Customer, customer_id)
         if customer:
             customer.outstanding += amount_khata
+            customer.khata_balance = customer.outstanding
             self.session.add(customer)
         
         self.session.commit()
@@ -161,6 +163,73 @@ class PaymentService:
             "amount_now": amount_now,
             "amount_khata": amount_khata,
             "new_balance": customer.outstanding if customer else amount_khata
+        }
+
+    def propose_partial_payment(
+        self,
+        customer_id: str,
+        order_id: str,
+        amount_now: float,
+        order_total: float,
+    ) -> Dict:
+        """Persist a payment/khata split proposal without applying it before confirmation."""
+        if amount_now < 0 or order_total < 0 or amount_now > order_total:
+            raise ValueError("Payment split must be between zero and the order total")
+
+        order = self.session.get(Order, order_id)
+        if not order or order.customer_id != customer_id:
+            raise ValueError("Order does not belong to the matched customer")
+
+        amount_khata = round(order_total - amount_now, 2)
+        invoice = self.session.exec(
+            select(Invoice).where(Invoice.order_id == order_id)
+        ).first()
+        if invoice and invoice.status in {"paid", "cancelled"}:
+            raise ValueError("Cannot propose a split for a closed invoice")
+
+        if not invoice:
+            invoice = Invoice(order_id=order_id, total=order_total)
+        invoice.total = order_total
+        invoice.paid_amount = 0
+        invoice.khata_amount = amount_khata
+        invoice.status = "awaiting_confirmation"
+        self.session.add(invoice)
+
+        payment = self.session.exec(
+            select(Payment)
+            .where(
+                Payment.order_id == order_id,
+                Payment.status == PaymentStatus.pending,
+                Payment.notes.like("split proposal:%"),
+            )
+            .order_by(Payment.created_at.desc())
+        ).first()
+        if not payment:
+            payment = Payment(
+                customer_id=customer_id,
+                order_id=order_id,
+                amount=amount_now,
+                amount_received=0,
+                mode="unknown",
+                method="unknown",
+                status=PaymentStatus.pending,
+                notes="",
+                date=datetime.now(timezone.utc),
+            )
+        payment.amount = amount_now
+        payment.amount_received = 0
+        payment.notes = (
+            f"split proposal: pay_now={amount_now:.2f}; "
+            f"khata={amount_khata:.2f}; awaiting customer confirmation"
+        )
+        self.session.add(payment)
+        self.session.commit()
+
+        return {
+            "payment": payment,
+            "pay_now": amount_now,
+            "khata": amount_khata,
+            "status": invoice.status,
         }
     
     def _update_customer_balance(self, customer_id: str, order_id: str):
@@ -184,6 +253,7 @@ class PaymentService:
         if order and total_verified > 0:
             # Reduce outstanding by verified amount
             customer.outstanding = max(0, customer.outstanding - total_verified)
+            customer.khata_balance = customer.outstanding
             
             # Check if overdue
             if customer.outstanding > 0:

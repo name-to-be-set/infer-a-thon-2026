@@ -74,9 +74,22 @@ def api_get(path: str, params: dict = None, timeout: float = 2.0):
     return None
 
 
-@st.cache_data(ttl=5)
-def cached_get(path: str, params: dict = None):
-    """Cached API GET — repeated page switches reuse data for 5 seconds."""
+# Cache TTL is short (1s) so the dashboard reflects backend state changes
+# quickly. A session-state "refresh key" lets any page bust the cache on demand
+# (e.g. after an approve/reject/restock action) without waiting for TTL expiry.
+if "cache_key" not in st.session_state:
+    st.session_state["cache_key"] = 0
+
+
+def bust_cache():
+    """Increment the cache-bust key so all cached_get calls return fresh data."""
+    st.session_state["cache_key"] += 1
+
+
+@st.cache_data(ttl=1, show_spinner=False)
+def cached_get(path: str, params: dict = None, cache_key: int = 0):
+    """Cached API GET - short TTL (1s) plus cache-bust key for instant refresh."""
+    # cache_key is a dummy param used only to bust the cache when it changes.
     return api_get(path, params, timeout=2.0)
 
 
@@ -124,9 +137,9 @@ with st.sidebar:
         st.error("Backend not reachable. Run: `python -m uvicorn app.main:app --port 8000`")
         st.stop()
 
-    orders = cached_get("/orders", {"limit": 200}) or []
-    pending_approvals = cached_get("/approvals") or []
-    stock_data = cached_get("/stock") or []
+    orders = cached_get("/orders", {"limit": 200}, cache_key=st.session_state["cache_key"]) or []
+    pending_approvals = cached_get("/approvals", cache_key=st.session_state["cache_key"]) or []
+    stock_data = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
 
     col1, col2 = st.columns(2)
     col1.metric("Orders", len(orders))
@@ -217,12 +230,21 @@ if page == "📥 Inbox / Simulator":
         last_id = st.session_state.get("last_order_id")
         if last_id:
             st.caption(f"Tracking: `{last_id}`")
-            # Poll status
-            for _ in range(3):
+            # Auto-refresh pipeline: poll for up to ~5 seconds, then show refresh button
+            import time as _time
+            detail = None
+            for _ in range(10):
                 detail = api_get(f"/orders/{last_id}")
                 if detail:
                     break
-                time.sleep(0.5)
+                _time.sleep(0.5)
+
+            # Auto-refresh trigger: if pipeline still running, schedule a rerun
+            status_val = detail.get("status", "unknown") if detail else "unknown"
+            if status_val in ("received", "reading", "extracting", "matching", "deciding", "awaiting_approval", "asking"):
+                # Pipeline still active — auto-refresh after 2 seconds
+                _time.sleep(2)
+                st.rerun()
 
             if detail:
                 status = detail.get("status", "unknown")
@@ -290,7 +312,7 @@ elif page == "📋 Order Tracker":
     )
     search = col3.text_input("Search Buyer", "")
 
-    all_orders = cached_get("/orders", {"limit": 200, "status": status_filter if status_filter != "All" else None}) or []
+    all_orders = cached_get("/orders", {"limit": 200, "status": status_filter if status_filter != "All" else None}, cache_key=st.session_state["cache_key"]) or []
 
     if search:
         all_orders = [o for o in all_orders if search.lower() in str(o.get("buyer", "")).lower()]
@@ -415,6 +437,7 @@ elif page == "✅ Approval Queue":
                         )
                         if ok:
                             st.success(f"✅ Approved!")
+                            bust_cache()
                             st.rerun()
                         else:
                             st.error(str(resp))
@@ -427,6 +450,7 @@ elif page == "✅ Approval Queue":
                         )
                         if ok:
                             st.warning("❌ Rejected.")
+                            bust_cache()
                             st.rerun()
                         else:
                             st.error(str(resp))
@@ -438,6 +462,7 @@ elif page == "✅ Approval Queue":
                         )
                         if ok:
                             st.info("Marked as delivered.")
+                            bust_cache()
                             st.rerun()
                         else:
                             st.error(str(resp))
@@ -452,7 +477,7 @@ elif page == "📦 Stock Manager":
     tab_live, tab_restock, tab_history = st.tabs(["📊 Live Stock", "➕ Add Restock", "📜 History"])
 
     with tab_live:
-        stock_data = cached_get("/stock") or []
+        stock_data = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         if not stock_data:
             st.error("Could not load stock data. Is the API running?")
         else:
@@ -504,7 +529,7 @@ elif page == "📦 Stock Manager":
 
     with tab_restock:
         st.subheader("Add Restock")
-        stock_data_r = cached_get("/stock") or []
+        stock_data_r = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         sku_options = [f"{s['sku']} — {s['name']}" for s in stock_data_r]
 
         with st.form("restock_form"):
@@ -522,6 +547,7 @@ elif page == "📦 Stock Manager":
             )
             if ok:
                 st.success(f"✅ Restocked {qty} units of `{sku}`")
+                bust_cache()
                 fillable = resp.get("fillable_orders", [])
                 if fillable:
                     st.info(f"🔔 **{len(fillable)} partial order(s) can now be filled:**")
@@ -535,13 +561,14 @@ elif page == "📦 Stock Manager":
 
     with tab_history:
         st.subheader("Stock Event History")
-        stock_data_h = cached_get("/stock") or []
+        stock_data_h = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         sku_filter = st.selectbox(
             "Filter by SKU (optional)",
             ["All"] + [s["sku"] for s in stock_data_h],
         )
         history = cached_get("/stock/history/all",
             {"sku": sku_filter if sku_filter != "All" else None, "limit": 100},
+            cache_key=st.session_state["cache_key"],
         ) or []
 
         if history:
@@ -571,7 +598,7 @@ elif page == "📦 Stock Manager":
 elif page == "💰 Payments & Dues":
     st.header("💰 Payments & Dues — Customer Ledger")
 
-    customers = cached_get("/customers") or []
+    customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
 
     if not customers:
         st.error("No customer data.")
@@ -654,7 +681,7 @@ elif page == "📜 Audit Log":
     order_filter = col1.text_input("Filter by Order ID", "")
     limit = col2.number_input("Limit", min_value=10, max_value=500, value=100)
 
-    audit = cached_get("/audit", {"order_id": order_filter or None, "limit": int(limit)}) or []
+    audit = cached_get("/audit", {"order_id": order_filter or None, "limit": int(limit)}, cache_key=st.session_state["cache_key"]) or []
 
     if not audit:
         st.info("No audit entries yet. Send a message first.")
@@ -697,7 +724,7 @@ elif page == "📜 Audit Log":
 elif page == "⚙️ Config & Metrics":
     st.header("⚙️ Config & Metrics")
 
-    config = cached_get("/config")
+    config = cached_get("/config", cache_key=st.session_state["cache_key"])
     if not config:
         st.error("API not reachable. Start the backend first: `uvicorn app.main:app --reload`")
     else:
@@ -802,7 +829,7 @@ WhatsApp / Upload
             st.dataframe(pd.DataFrame(ev["details"]), use_container_width=True, hide_index=True)
 
         # Order decision distribution
-        all_orders_c = cached_get("/orders", {"limit": 200}) or []
+        all_orders_c = cached_get("/orders", {"limit": 200}, cache_key=st.session_state["cache_key"]) or []
         if all_orders_c:
             decision_counts = {}
             for o in all_orders_c:

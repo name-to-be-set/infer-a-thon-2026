@@ -52,8 +52,8 @@ class Settings(BaseSettings):
     GUARD_UNSAFE_THRESHOLD: float = 0.30
 
     # ── Business Rules ────────────────────────────────────────────────────────
-    # Overdue days beyond this → HOLD order for owner approval
-    OVERDUE_DAYS_LIMIT: int = 30
+    # Invoices overdue 45 days or more → HOLD order for owner approval
+    OVERDUE_DAYS_LIMIT: int = 45
     # Minimum order value (INR) — below this → ASK to add items
     MIN_ORDER_VALUE: float = 200.0
     # Low stock threshold per SKU is in the catalogue; this is the global fallback

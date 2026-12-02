@@ -7,7 +7,7 @@ IMPORTANT: This is pure Python. The LLM is NEVER called here for the decision.
 Possible decisions:
   ACCEPT   → all items matched, stock OK, credit OK, no overdue issues
   PARTIAL  → some items can be filled, some cannot (stock short)
-  HOLD     → credit exceeded or overdue invoice > 30 days
+  HOLD   → credit exceeded or invoice overdue 45+ days
   ASK      → missing buyer, unmatched items, duplicate items, below min order
 """
 
@@ -52,6 +52,7 @@ def decide(
     unmatched_items: List[str],      # raw texts that didn't match
     ask_items: List[str],            # raw texts needing buyer clarification
     buyer_raw: Optional[str] = None,
+    missing_fields: Optional[List[str]] = None,
 ) -> DecisionResult:
     """
     Run all business rules in priority order.
@@ -61,6 +62,10 @@ def decide(
     ask_fields = []
     filled = []
     pending = []
+
+    for missing_field in missing_fields or []:
+        ask_fields.append(missing_field)
+        reasons.append(f"Missing order detail: {missing_field}.")
 
     # ── Rule 0: Unknown buyer ─────────────────────────────────────────────────
     if not customer_id:
@@ -82,6 +87,10 @@ def decide(
         ask_fields.append(f"clarify:{item_text}")
 
     # If we don't even know who the buyer is, stop here and ask
+    if not matched_items and not unmatched_items and not ask_items:
+        ask_fields.append("items")
+        reasons.append("No order items or quantities could be identified.")
+
     if not customer_id or ask_fields:
         return DecisionResult(
             status="ASK",
@@ -99,8 +108,8 @@ def decide(
             needs_approval=False,
         )
 
-    # ── Rule 3: Overdue invoice > 30 days ─────────────────────────────────────
-    if customer.overdue_days > settings.OVERDUE_DAYS_LIMIT:
+    # ── Rule 3: Overdue invoice 45+ days ──────────────────────────────────────
+    if customer.overdue_days >= settings.OVERDUE_DAYS_LIMIT:
         reasons.append(
             f"Invoice overdue by {customer.overdue_days} days "
             f"(Rs. {customer.overdue_amount:.0f} outstanding past due date). "
@@ -174,6 +183,7 @@ def decide(
     # ── Rule 5: Minimum order value ───────────────────────────────────────────
     # Only check if we have items to fill
     filled_value = sum(d.qty_to_fill * d.unit_price for d in stock_ok_items)
+    filled_value += sum(d.qty_to_fill * d.unit_price for d in stock_issues)
     if filled_value < settings.MIN_ORDER_VALUE and total_value > 0:
         reasons.append(
             f"Order value Rs. {filled_value:.0f} is below minimum "

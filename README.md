@@ -22,10 +22,13 @@ pip install -r requirements.txt
 # 2. Create .env (copy the example, then add your SIE_API_KEY)
 copy .env.example .env
 
-# 3. Start backend (in one terminal)
+# 3. Seed the database
+python seed.py
+
+# 4. Start backend (in one terminal)
 uvicorn app.main:app --reload
 
-# 4. Start frontend (in another terminal)
+# 5. Start frontend (in another terminal)
 streamlit run frontend/streamlit_app.py
 ```
 
@@ -39,10 +42,10 @@ Then open **http://localhost:8501** in your browser.
 
 | Feature | Description |
 |---------|-------------|
-| Order Status Tracking | 13 distinct statuses from `received` → `completed`, with `cancelled` recording exact reason + who cancelled |
+| Order Status Tracking | Order-desk lifecycle statuses plus pipeline and approval states, with `cancelled` recording exact reason + who cancelled |
 | Stock Event System | Every stock change (restock, reserve, sell, adjust) is an immutable log entry |
 | Restock Alert | On restock, system scans partial orders and surfaces fillable ones to the owner |
-| Due Record | Per-customer credit used vs available, overdue invoice tracking with 30-day rule |
+| Due Record | Per-customer credit used vs available, overdue invoice tracking with a 45-day hold rule |
 | Mock Mode | Full pipeline runs without an API key — deterministic AI mocks for every step |
 | Config Endpoint | All thresholds and rules visible at `/config` and on the dashboard |
 

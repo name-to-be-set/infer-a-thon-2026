@@ -4,9 +4,8 @@ Step 3: UNDERSTAND — Detect language and intent from the plain text.
 Intent classes:
   order           → buyer wants to place or add to an order
   change          → modify an existing order (cancel item, change qty)
-  payment         → confirming a payment / asking about dues
-  query           → checking stock, price, delivery status
-  other           → noise, greeting, unrelated
+  question        → checking stock, price, dues, or delivery status
+  greeting        → greeting or thanks without an order
 """
 
 import re
@@ -21,24 +20,35 @@ INTENT_KEYWORDS = {
         "bhej", "bhejo", "bhejdo", "chahiye", "chahie", "dena", "dedo", "kar do",
         "order", "mangwana", "mangwa", "box", "packet", "peti", "basta", "carton",
         "want", "send", "need", "deliver", "booking", "jaldi", "poora",
+        "pathan", "পাঠান", "দিন", "লাগবে", "দিবেন",
     ],
     "change": [
         "cancel", "badal", "change", "remove", "update", "less", "more", "edit",
     ],
-    "payment": [
+    "question": [
         "paid", "paisa", "payment", "upi", "bank", "transfer", "receipt",
-        "baaki", "pending",
+        "baaki", "pending", "stock", "price", "rate", "kab", "when",
+        "available", "status", "kahan", "kitna", "koto", "kya hai",
+        "দাম", "দর", "কবে", "কত",
     ],
-    "query": [
-        "stock", "price", "rate", "kab", "when", "available",
-        "status", "kahan", "kitna bada", "kya hai",
+    "greeting": [
+        "hello", "hi", "hey", "namaste", "namaskar", "good morning",
+        "good evening", "salaam", "ধন্যবাদ",
     ],
 }
 
-LANG_PATTERNS = {
-    "hi": re.compile(r"[\u0900-\u097F]"),          # Devanagari script
-    "hi-en": re.compile(r"\b(hai|ka|ki|ke|se|ko|ne|bhi|aur|ya|agar|aaj|kal)\b", re.I),
-    "en": re.compile(r"\b(the|is|are|was|were|have|has|will|would)\b", re.I),
+DEVANAGARI = re.compile(r"[\u0900-\u097f]")
+BENGALI = re.compile(r"[\u0980-\u09ff]")
+HINDI_LATIN_WORDS = {
+    "aaj", "aur", "bhej", "bhejo", "bhejdo", "bhaiya", "chahiye",
+    "chahie", "dena", "dedo", "do", "hai", "kal", "ka", "ke", "ki",
+    "ko", "kripya", "mangwa", "mangwana", "mein", "nahi", "paanch",
+    "parso", "paisa", "se", "teen", "wala", "wali",
+}
+ENGLISH_WORDS = {
+    "a", "are", "available", "box", "boxes", "can", "delivery", "for",
+    "how", "is", "need", "of", "please", "price", "send", "stock",
+    "the", "tomorrow", "want", "what", "when", "will",
 }
 
 
@@ -50,29 +60,55 @@ class UnderstandResult:
 
 
 def detect_language(text: str) -> str:
-    if LANG_PATTERNS["hi"].search(text):
-        return "hi"
-    if LANG_PATTERNS["hi-en"].search(text):
+    if BENGALI.search(text):
+        return "bn"
+
+    words = set(re.findall(r"[a-z]+", text.casefold()))
+    if DEVANAGARI.search(text):
+        return "hi-en" if words else "hi"
+    if words & HINDI_LATIN_WORDS:
         return "hi-en"
+    if words & ENGLISH_WORDS:
+        return "en"
     return "en"
 
 
 def detect_intent(text: str) -> str:
-    text_lower = " " + text.lower() + " "
-    scores = {intent: 0 for intent in INTENT_KEYWORDS}
-    for intent, kws in INTENT_KEYWORDS.items():
-        for kw in kws:
-            if kw in text_lower:
-                scores[intent] += 1
-    # A message with a number + product word is an order even without a verb
-    import re
-    has_qty = re.search(r"[0-9०-९]", text) is not None
-    best = max(scores, key=scores.get)
-    if scores[best] == 0 and has_qty:
+    text_lower = text.casefold()
+    if any(keyword in text_lower for keyword in INTENT_KEYWORDS["change"]):
+        return "change"
+    strong_order_terms = {
+        "bhej", "bhejo", "bhejdo", "chahiye", "chahie", "dena", "dedo",
+        "kar do", "mangwana", "mangwa", "send", "deliver",
+        "booking", "pathan", "পাঠান", "দিন", "লাগবে", "দিবেন",
+    }
+    if any(keyword in text_lower for keyword in strong_order_terms):
         return "order"
-    if scores[best] == 0:
-        return "other"
-    return best
+    if (
+        re.search(r"\b(?:khata|baki|baaki|credit)\b|खाता|बाकी|খাতা|বাকি", text_lower)
+        and re.search(r"\b(?:aaj|today|abhi|आज|আজ)\b", text_lower)
+        and re.search(r"[0-9०-९০-৯]", text_lower)
+    ):
+        return "question"
+    if (
+        any(keyword in text_lower for keyword in INTENT_KEYWORDS["question"])
+        or "?" in text
+    ):
+        return "question"
+    if re.search(
+        r"[0-9०-९০-৯]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"ek|do|teen|tin|char|chaar|panch|paanch|saat|aath|nau|das)\b",
+        text_lower,
+    ):
+        return "order"
+    if any(
+        re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text_lower)
+        for keyword in INTENT_KEYWORDS["greeting"]
+    ):
+        return "greeting"
+    if any(keyword in text_lower for keyword in INTENT_KEYWORDS["order"]):
+        return "order"
+    return "question"
 
 
 def understand(text: str) -> UnderstandResult:

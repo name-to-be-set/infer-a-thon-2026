@@ -5,10 +5,10 @@ This fixes the hard-coded replies by computing ACTUAL delivery dates
 for each item based on current stock and incoming deliveries.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from sqlmodel import Session, select
-from app.models import Catalogue, StockEvent, StockEventType
-from typing import Dict, List, Optional
+from app.models import Catalogue, Incoming, StockEvent, StockEventType
+from typing import Dict, List
 
 
 class FulfillmentService:
@@ -17,7 +17,7 @@ class FulfillmentService:
     def __init__(self, session: Session):
         self.session = session
     
-    def plan_fulfillment(self, sku: str, qty_ordered: int) -> Dict:
+    def plan_fulfillment(self, sku: str, qty_ordered: float) -> Dict:
         """
         Calculate real delivery plan for an item.
         
@@ -52,6 +52,7 @@ class FulfillmentService:
         fulfillment = []
         total_fulfilled = 0
         qty_remaining = qty_ordered
+        today = datetime.now().date()
         
         # Step 1: Use current stock
         if product.stock > 0:
@@ -64,30 +65,53 @@ class FulfillmentService:
             total_fulfilled += qty_now
             qty_remaining -= qty_now
         
-        # Step 2: Use incoming deliveries (ordered by date)
+        # Step 2: Use scheduled supplier deliveries from the database.
         if qty_remaining > 0:
-            # Get all incoming stock for this product, ordered by date
-            incoming_query = select(StockEvent).where(
-                (StockEvent.sku == sku) &
-                (StockEvent.event_type == StockEventType.restock)
-            ).order_by(StockEvent.created_at)
-            
-            incoming_events = self.session.exec(incoming_query).all()
-            
-            for event in incoming_events:
+            incoming_rows = self.session.exec(
+                select(Incoming)
+                .where(Incoming.product_id == product.id)
+                .order_by(Incoming.expected_date)
+            ).all()
+            deliveries = [
+                (incoming.expected_date.date(), incoming.qty, "incoming")
+                for incoming in incoming_rows
+                if incoming.expected_date.date() >= today and incoming.qty > 0
+            ]
+
+            # Keep supporting legacy future restock events where no delivery
+            # schedule has been entered in the Incoming table.
+            if not deliveries:
+                events = self.session.exec(
+                    select(StockEvent)
+                    .where(
+                        (StockEvent.sku == sku)
+                        & (StockEvent.event_type == StockEventType.restock)
+                    )
+                    .order_by(StockEvent.created_at)
+                ).all()
+                deliveries = [
+                    (event.created_at.date(), event.quantity_change, "restock")
+                    for event in events
+                    if event.created_at.date() >= today and event.quantity_change > 0
+                ]
+
+            for delivery_date, delivery_qty, source in deliveries:
                 if qty_remaining <= 0:
                     break
-                
-                # Only count future restocks
-                if event.created_at <= datetime.now():
-                    continue
-                
-                qty_from_event = min(event.quantity_change, qty_remaining)
+
+                qty_from_event = min(delivery_qty, qty_remaining)
+                days_until_delivery = (delivery_date - today).days
+                if days_until_delivery == 0:
+                    date_label = "today"
+                elif days_until_delivery == 1:
+                    date_label = "tomorrow"
+                else:
+                    date_label = delivery_date.isoformat()
                 
                 fulfillment.append({
-                    "date": event.created_at.strftime("%Y-%m-%d"),
+                    "date": date_label,
                     "qty": qty_from_event,
-                    "source": f"restock (supplier: {event.supplier or 'unknown'})"
+                    "source": source,
                 })
                 
                 total_fulfilled += qty_from_event
@@ -149,7 +173,6 @@ class FulfillmentService:
             else:
                 return f"[NOT AVAILABLE] {plan['sku']} is not available"
         
-        sku = plan["sku"]
         name = plan["name"]
         unit_price = plan["unit_price"]
         
@@ -183,9 +206,9 @@ class FulfillmentService:
         
         # Main message
         if language.startswith("hi"):
-            msg = f"{name} (Rs {unit_price:.0f}/unit): {fulfillment_str}"
+            msg = f"{name} (Rs {unit_price:g}/unit): {fulfillment_str}"
         else:
-            msg = f"{name} (Rs {unit_price:.0f}/unit): {fulfillment_str}"
+            msg = f"{name} (Rs {unit_price:g}/unit): {fulfillment_str}"
         
         # Add pending note if applicable
         if plan["total_pending"] > 0:
@@ -201,7 +224,7 @@ class FulfillmentService:
         """Format complete order fulfillment message."""
         messages = []
         
-        for sku, plan in items_plans.items():
+        for plan in items_plans.values():
             msg = self.format_fulfillment_message(plan, language)
             messages.append(msg)
         
