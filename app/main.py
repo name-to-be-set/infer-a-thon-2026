@@ -166,14 +166,6 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                           input_summary=text[:200],
                           output_summary=f"lang={und.language} intent={und.intent}")
 
-            if und.intent not in ("order", "change"):
-                order.status = OrderStatus.cancelled
-                order.decision = "NO_MATCH"
-                order.decision_reasons = json.dumps([f"Message intent is '{und.intent}', not an order."])
-                session.add(order)
-                session.commit()
-                return
-
             # ── STEP 4: EXTRACT ───────────────────────────────────────────────
             order.status = OrderStatus.extracting
             session.add(order)
@@ -184,6 +176,23 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
             audit_svc.log(session, "extract", order_id=order_id,
                           input_summary=text[:200],
                           output_summary=f"buyer={ext.buyer_raw} items={len(ext.items)}")
+
+            # Only bail as non-order if the intent says so AND nothing was extracted
+            if und.intent not in ("order", "change") and not ext.items:
+                order.status = OrderStatus.cancelled
+                order.decision = "NO_MATCH"
+                order.decision_reasons = json.dumps([f"Message intent is '{und.intent}', and no order items were found."])
+                session.add(order)
+                session.commit()
+                return
+
+            if not ext.items:
+                order.status = OrderStatus.asking
+                order.decision = "ASK"
+                order.decision_reasons = json.dumps(["Could not find any order items in the message. Please list items with quantities."])
+                session.add(order)
+                session.commit()
+                return
 
             # ── STEP 5: MATCH ─────────────────────────────────────────────────
             order.status = OrderStatus.matching

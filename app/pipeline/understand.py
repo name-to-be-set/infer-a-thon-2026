@@ -18,19 +18,20 @@ logger = logging.getLogger("understand")
 
 INTENT_KEYWORDS = {
     "order": [
-        "bhej", "chahiye", "dena", "order", "mangwana", "box", "packet",
-        "want", "send", "need", "deliver",
+        "bhej", "bhejo", "bhejdo", "chahiye", "chahie", "dena", "dedo", "kar do",
+        "order", "mangwana", "mangwa", "box", "packet", "peti", "basta", "carton",
+        "want", "send", "need", "deliver", "booking", "jaldi", "poora",
     ],
     "change": [
         "cancel", "badal", "change", "remove", "update", "less", "more", "edit",
     ],
     "payment": [
         "paid", "paisa", "payment", "upi", "bank", "transfer", "receipt",
-        "kitna", "baaki", "pending",
+        "baaki", "pending",
     ],
     "query": [
-        "stock", "kitna hai", "price", "rate", "kab", "when", "available",
-        "status", "kahan",
+        "stock", "price", "rate", "kab", "when", "available",
+        "status", "kahan", "kitna bada", "kya hai",
     ],
 }
 
@@ -57,14 +58,18 @@ def detect_language(text: str) -> str:
 
 
 def detect_intent(text: str) -> str:
-    text_lower = text.lower()
+    text_lower = " " + text.lower() + " "
     scores = {intent: 0 for intent in INTENT_KEYWORDS}
     for intent, kws in INTENT_KEYWORDS.items():
         for kw in kws:
             if kw in text_lower:
                 scores[intent] += 1
-    # Pick highest; fallback to "order" for ambiguous short messages
+    # A message with a number + product word is an order even without a verb
+    import re
+    has_qty = re.search(r"[0-9०-९]", text) is not None
     best = max(scores, key=scores.get)
+    if scores[best] == 0 and has_qty:
+        return "order"
     if scores[best] == 0:
         return "other"
     return best

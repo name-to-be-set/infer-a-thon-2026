@@ -23,13 +23,13 @@ class Settings(BaseSettings):
 
     # ── SIE Model Names ───────────────────────────────────────────────────────
     EMBED_MODEL: str = "BAAI/bge-m3"
-    RERANK_MODEL: str = "Qwen/Qwen3-Reranker-4B"
+    RERANK_MODEL: str = "BAAI/bge-reranker-v2-m3"
     OCR_MODEL: str = "lightonocr"
     PDF_MODEL: str = "docling"
-    EXTRACT_MODEL: str = "gliner2"
+    EXTRACT_MODEL: str = "urchade/gliner_multi-v2.1"
     SPEECH_MODEL: str = "nvidia/parakeet-tdt-0.6b-v3"
     GUARD_MODEL: str = "granite-guardian-2b"
-    GENERATE_MODEL: str = "Qwen/Qwen2.5-7B-Instruct"
+    GENERATE_MODEL: str = "Qwen/Qwen3-4B-Instruct-2507"
 
     # ── Matching Thresholds ───────────────────────────────────────────────────
     # Score >= MATCH_ACCEPT and gap to 2nd place >= MATCH_GAP → accept silently

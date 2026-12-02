@@ -26,7 +26,7 @@ UNIT_MAP = {
     "dozen": 12, "doz": 12,
     "half carton": 0.5, "1/2 carton": 0.5,
     "half box": 0.5, "1/2 box": 0.5,
-    "carton": 1, "box": 1, "packet": 1, "pack": 1, "pkt": 1,
+    "carton": 1, "box": 1, "packet": 1, "pack": 1, "pkt": 1, "peti": 1, "basta": 1,
     "kg": 1, "gram": 0.001, "g": 0.001,
     "litre": 1, "ltr": 1, "l": 1, "ml": 0.001,
     "piece": 1, "pcs": 1, "unit": 1, "nos": 1,
@@ -169,6 +169,11 @@ def extract(text: str) -> ExtractResult:
             missing.append("buyer")
         if not items:
             missing.append("items")
+
+        # GLiNER found nothing usable -> heuristic parser as second chance
+        if not items and not entities.get("item"):
+            logger.info("GLiNER returned no items; using heuristic parser")
+            return _fallback_parse(text)
 
         return ExtractResult(
             buyer_raw=buyer,
