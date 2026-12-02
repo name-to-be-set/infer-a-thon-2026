@@ -6,6 +6,8 @@ The LLM writes the message; the content is fully determined by the decision.
 import logging
 from app.sie_client import sie
 from app.config import settings
+from app.services.fulfillment import FulfillmentService
+from sqlmodel import Session
 
 logger = logging.getLogger("reply")
 
@@ -25,20 +27,43 @@ def compose_reply(
     buyer_name: str,
     language: str = "hi-en",
     total_value: float = 0.0,
+    session: Session = None,
 ) -> str:
-    """Generate the outgoing message based on the decision."""
+    """
+    Generate the outgoing message based on the decision.
+    Now uses real fulfillment data instead of hard-coded replies.
+    """
     # Build a compact context summary for the LLM
     context_lines = [
         f"Buyer name: {buyer_name}",
         f"Decision: {decision_status}",
         f"Language to reply in: {language}",
     ]
-    if filled_items:
+    
+    # Get real fulfillment plans for each item if session available
+    fulfillment_details = []
+    if session and filled_items:
+        try:
+            fulfillment_svc = FulfillmentService(session)
+            for item in filled_items:
+                sku = item.get('sku')
+                if sku:
+                    plan = fulfillment_svc.plan_fulfillment(sku, item.get('qty_to_fill', 0))
+                    detail = fulfillment_svc.format_fulfillment_message(plan, language=language)
+                    fulfillment_details.append(detail)
+        except Exception as e:
+            logger.warning(f"Could not generate fulfillment details: {e}")
+    
+    if fulfillment_details:
+        context_lines.append("Real delivery plan (DO NOT INVENT DIFFERENT DATES):")
+        context_lines.extend([f"  • {d}" for d in fulfillment_details])
+    elif filled_items:
         items_str = ", ".join(
             f"{i.get('name', '?')} x{i.get('qty_to_fill', 0)}"
             for i in filled_items
         )
         context_lines.append(f"Items we can fill: {items_str}")
+    
     if pending_items:
         pend_str = ", ".join(
             f"{i.get('name', '?')} x{i.get('qty_pending', 0)} (pending stock)"

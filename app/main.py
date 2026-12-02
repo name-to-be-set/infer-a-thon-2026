@@ -307,12 +307,13 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
             reply_text = reply.compose_reply(
                 decision_status=dec.status,
                 reasons=dec.reasons,
-                filled_items=[{"name": f.name, "qty_to_fill": f.qty_to_fill} for f in dec.filled],
+                filled_items=[{"name": f.name, "sku": f.sku, "qty_to_fill": f.qty_to_fill} for f in dec.filled],
                 pending_items=[{"name": p.name, "qty_pending": p.qty_pending} for p in dec.pending],
                 ask_fields=dec.ask_fields,
                 buyer_name=buyer_name,
                 language=order.source_language,
                 total_value=dec.total_value,
+                session=session,
             )
 
             # ── STEP 8: GUARD ─────────────────────────────────────────────────
@@ -551,31 +552,55 @@ def stock_history(
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# CUSTOMERS / DUES
+# PAYMENTS & PAYMENT WEBHOOKS
 # ══════════════════════════════════════════════════════════════════════════════
 
-@app.get("/customers", tags=["Customers"])
-def list_customers(session: Session = Depends(get_session)):
-    customers = session.exec(select(Customer)).all()
-    return [
-        {
-            "id": c.id,
-            "name": c.name,
-            "phone": c.phone,
-            "credit_limit": c.credit_limit,
-            "outstanding": c.outstanding,
-            "overdue_days": c.overdue_days,
-            "overdue_amount": c.overdue_amount,
-            "available_credit": c.available_credit(),
-            "language": c.language,
-            "is_active": c.is_active,
-        }
-        for c in customers
-    ]
+@app.post("/webhook/payment", tags=["Payments"])
+def handle_payment_webhook(
+    order_id: str,
+    amount: float,
+    reference: str,
+    status: str = "success",
+    session: Session = Depends(get_session),
+):
+    """
+    Handle payment webhook from Razorpay / UPI provider.
+    Called when customer completes payment.
+    
+    Args:
+        order_id: Order ID for which payment was made
+        amount: Payment amount in rupees
+        reference: Unique payment reference (to detect duplicates)
+        status: Payment status ("success", "failed", "pending")
+    
+    Returns:
+        {"success": bool, "payment_id": str, "status": str, "error": str?}
+    """
+    from app.services.payment import PaymentService
+    
+    service = PaymentService(session)
+    result = service.handle_payment_webhook(
+        order_id=order_id,
+        amount=amount,
+        reference=reference,
+        status_code=status
+    )
+    
+    if result["success"]:
+        audit_svc.log(session, "payment_webhook", order_id=order_id,
+                      input_summary=f"ref={reference} amt={amount}",
+                      output_summary=f"status={result.get('status')}")
+        return {"success": True, "payment_id": result.get("payment_id"), "status": result.get("status")}
+    else:
+        audit_svc.log(session, "payment_webhook", order_id=order_id,
+                      input_summary=f"ref={reference} amt={amount}",
+                      output_summary=f"error={result.get('error')}", success=False)
+        return {"success": False, "error": result.get("error")}, 400
 
 
-@app.get("/customers/{customer_id}/payments", tags=["Customers"])
+@app.get("/payments/{customer_id}", tags=["Payments"])
 def get_customer_payments(customer_id: str, session: Session = Depends(get_session)):
+    """Get all payments for a customer."""
     payments = session.exec(
         select(Payment).where(Payment.customer_id == customer_id)
         .order_by(Payment.date.desc())
@@ -593,6 +618,363 @@ def get_customer_payments(customer_id: str, session: Session = Depends(get_sessi
         }
         for p in payments
     ]
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DISTRIBUTORS & RESTOCK MANAGEMENT
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.post("/distributors", tags=["Distributors"])
+def add_distributor(
+    name: str,
+    phone: str,
+    contact_person: Optional[str] = None,
+    email: Optional[str] = None,
+    lead_time_days: int = 2,
+    min_order_qty: int = 100,
+    reliability_score: int = 7,
+    session: Session = Depends(get_session),
+):
+    """
+    Add a new distributor/supplier.
+    
+    Args:
+        name: Distributor company name
+        phone: Contact phone number
+        contact_person: Name of contact person
+        email: Email address
+        lead_time_days: Typical delivery time in days
+        min_order_qty: Minimum order quantity
+        reliability_score: 1-10 score for reliability
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    dist = service.add_distributor(
+        name=name,
+        phone=phone,
+        contact_person=contact_person,
+        email=email,
+        lead_time_days=lead_time_days,
+        min_order_qty=min_order_qty,
+        reliability_score=min(10, max(1, reliability_score)),
+        is_active=True,
+    )
+    
+    audit_svc.log(session, "add_distributor", input_summary=name,
+                  output_summary=f"distributor_id={dist.id}")
+    
+    return {
+        "id": dist.id,
+        "name": dist.name,
+        "phone": dist.phone,
+        "contact_person": dist.contact_person,
+        "email": dist.email,
+        "lead_time_days": dist.lead_time_days,
+        "min_order_qty": dist.min_order_qty,
+        "reliability_score": dist.reliability_score,
+        "is_active": dist.is_active,
+    }
+
+
+@app.get("/distributors", tags=["Distributors"])
+def list_distributors(
+    active_only: bool = True,
+    session: Session = Depends(get_session),
+):
+    """List all distributors."""
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    distributors = service.get_all_distributors(active_only=active_only)
+    
+    return [
+        {
+            "id": d.id,
+            "name": d.name,
+            "phone": d.phone,
+            "contact_person": d.contact_person,
+            "email": d.email,
+            "lead_time_days": d.lead_time_days,
+            "min_order_qty": d.min_order_qty,
+            "reliability_score": d.reliability_score,
+            "is_active": d.is_active,
+        }
+        for d in distributors
+    ]
+
+
+@app.get("/distributors/{distributor_id}", tags=["Distributors"])
+def get_distributor(distributor_id: int, session: Session = Depends(get_session)):
+    """Get distributor details."""
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    dist = service.get_distributor(distributor_id)
+    
+    if not dist:
+        raise HTTPException(status_code=404, detail="Distributor not found")
+    
+    return {
+        "id": dist.id,
+        "name": dist.name,
+        "phone": dist.phone,
+        "contact_person": dist.contact_person,
+        "email": dist.email,
+        "lead_time_days": dist.lead_time_days,
+        "min_order_qty": dist.min_order_qty,
+        "reliability_score": dist.reliability_score,
+        "is_active": dist.is_active,
+    }
+
+
+@app.post("/distributors/{distributor_id}/products", tags=["Distributors"])
+def add_supplier_product(
+    distributor_id: int,
+    sku: str,
+    supplier_price: float,
+    lead_time_days: Optional[int] = None,
+    session: Session = Depends(get_session),
+):
+    """
+    Add a product that this distributor supplies.
+    
+    Args:
+        distributor_id: Distributor ID
+        sku: Product SKU
+        supplier_price: Price this distributor charges
+        lead_time_days: Override distributor's default lead time for this product
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    result = service.add_supplier_product(
+        distributor_id=distributor_id,
+        sku=sku,
+        supplier_price=supplier_price,
+        lead_time_days=lead_time_days,
+    )
+    
+    if not result:
+        raise HTTPException(status_code=404, detail="Distributor or SKU not found")
+    
+    audit_svc.log(session, "add_supplier_product",
+                  input_summary=f"distributor={distributor_id} sku={sku}",
+                  output_summary=f"price={supplier_price}")
+    
+    return result
+
+
+@app.get("/stock/low-stock", tags=["Stock Management"])
+def get_low_stock_items(session: Session = Depends(get_session)):
+    """
+    Get all items currently below low-stock threshold.
+    Returns items with best recommended distributor.
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    low_stock_items = service.check_low_stock_items()
+    
+    result = []
+    for item in low_stock_items:
+        best_distributor = service.suggest_best_distributor(item["sku"])
+        result.append({
+            "sku": item["sku"],
+            "name": item.get("name"),
+            "current_stock": item["stock"],
+            "low_threshold": item["threshold"],
+            "gap": item["threshold"] - item["stock"],
+            "best_distributor": {
+                "id": best_distributor.id,
+                "name": best_distributor.name,
+                "lead_time_days": best_distributor.lead_time_days,
+                "reliability_score": best_distributor.reliability_score,
+            } if best_distributor else None,
+        })
+    
+    return result
+
+
+@app.post("/restock-orders", tags=["Restock Management"])
+def create_restock_order(
+    distributor_id: int,
+    items: List[dict],  # [{"sku": "...", "qty": 100}, ...]
+    session: Session = Depends(get_session),
+):
+    """
+    Create a draft restock order to a distributor.
+    
+    Args:
+        distributor_id: Distributor ID to order from
+        items: List of items to order [{sku, qty}, ...]
+    
+    Returns:
+        Restock order with status="draft"
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    order = service.create_draft_restock_order(distributor_id, items)
+    
+    if not order:
+        raise HTTPException(status_code=400, detail="Could not create restock order")
+    
+    audit_svc.log(session, "create_restock_order",
+                  input_summary=f"distributor={distributor_id} items={len(items)}",
+                  output_summary=f"order_id={order.id} status=draft")
+    
+    return {
+        "id": order.id,
+        "distributor_id": order.distributor_id,
+        "status": order.status,
+        "total_cost": order.total_cost,
+        "expected_delivery_date": order.expected_delivery_date.isoformat() if order.expected_delivery_date else None,
+        "items": [
+            {
+                "sku": item.sku,
+                "qty_ordered": item.qty_ordered,
+                "unit_price": item.unit_price,
+                "qty_received": item.qty_received,
+            }
+            for item in order.items
+        ] if hasattr(order, 'items') else [],
+    }
+
+
+@app.get("/restock-orders", tags=["Restock Management"])
+def list_restock_orders(
+    status: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    """
+    List restock orders (optionally filtered by status).
+    Status: draft | approved | sent | received | cancelled
+    """
+    from app.services.distributor import DistributorService
+    from app.models import RestockOrder
+    
+    stmt = select(RestockOrder).order_by(RestockOrder.created_at.desc())
+    if status:
+        stmt = stmt.where(RestockOrder.status == status)
+    
+    orders = session.exec(stmt).all()
+    
+    return [
+        {
+            "id": o.id,
+            "distributor_id": o.distributor_id,
+            "status": o.status,
+            "total_cost": o.total_cost,
+            "expected_delivery_date": o.expected_delivery_date.isoformat() if o.expected_delivery_date else None,
+            "created_at": o.created_at.isoformat(),
+            "approved_at": o.approved_at.isoformat() if o.approved_at else None,
+        }
+        for o in orders
+    ]
+
+
+@app.post("/restock-orders/{order_id}/approve", tags=["Restock Management"])
+def approve_restock_order(
+    order_id: int,
+    approved_by: str = "admin",
+    session: Session = Depends(get_session),
+):
+    """Approve a draft restock order."""
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    order = service.approve_restock_order(order_id)
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="Restock order not found")
+    
+    audit_svc.log(session, "approve_restock",
+                  input_summary=f"order_id={order_id}",
+                  output_summary=f"status={order.status}")
+    
+    return {"id": order.id, "status": order.status}
+
+
+@app.post("/restock-orders/{order_id}/send", tags=["Restock Management"])
+def send_restock_order(
+    order_id: int,
+    session: Session = Depends(get_session),
+):
+    """
+    Mark restock order as sent to distributor.
+    (In real life, would generate PDF/email to send.)
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    order = service.send_restock_order(order_id)
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="Restock order not found")
+    
+    audit_svc.log(session, "send_restock",
+                  input_summary=f"order_id={order_id}",
+                  output_summary=f"status={order.status}")
+    
+    return {"id": order.id, "status": order.status}
+
+
+@app.post("/restock-orders/{order_id}/receive", tags=["Restock Management"])
+def receive_restock_order(
+    order_id: int,
+    received_items: dict,  # {"SKU-001": 100, "SKU-002": 50, ...}
+    session: Session = Depends(get_session),
+):
+    """
+    Mark restock order as received and update stock.
+    
+    Args:
+        order_id: Restock order ID
+        received_items: Dict of {sku: qty_received, ...}
+    """
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    order = service.receive_restock_order(order_id, received_items)
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="Restock order not found")
+    
+    audit_svc.log(session, "receive_restock",
+                  input_summary=f"order_id={order_id}",
+                  output_summary=f"status={order.status}")
+    
+    return {
+        "id": order.id,
+        "status": order.status,
+        "message": "Stock updated. Items added to inventory.",
+    }
+
+
+@app.post("/restock-orders/{order_id}/cancel", tags=["Restock Management"])
+def cancel_restock_order(
+    order_id: int,
+    reason: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    """Cancel a restock order."""
+    from app.services.distributor import DistributorService
+    
+    service = DistributorService(session)
+    order = service.cancel_restock_order(order_id)
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="Restock order not found")
+    
+    audit_svc.log(session, "cancel_restock",
+                  input_summary=f"order_id={order_id} reason={reason}",
+                  output_summary=f"status={order.status}")
+    
+    return {"id": order.id, "status": order.status}
+
+
+
 
 
 # ══════════════════════════════════════════════════════════════════════════════

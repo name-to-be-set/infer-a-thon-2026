@@ -259,3 +259,70 @@ class EvalLabel(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+# ── Distributors / Suppliers ──────────────────────────────────────────────────
+
+class Distributor(SQLModel, table=True):
+    __tablename__ = "distributors"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    contact_person: Optional[str] = None
+    phone: str
+    email: Optional[str] = None
+    address: Optional[str] = None
+    lead_time_days: int = Field(default=2)
+    min_order_qty: float = Field(default=10)
+    is_active: bool = Field(default=True)
+    reliability_score: int = Field(default=5)      # 1-10 scale
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class DistributorProduct(SQLModel, table=True):
+    __tablename__ = "distributor_products"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    distributor_id: int = Field(foreign_key="distributors.id")
+    sku: str = Field(foreign_key="catalogue.sku")
+    supplier_price: float
+    min_order_qty: Optional[float] = None
+    lead_time_days: Optional[int] = None
+    last_ordered_date: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class RestockOrderStatus(str, Enum):
+    draft = "draft"
+    approved = "approved"
+    sent = "sent"
+    received = "received"
+    cancelled = "cancelled"
+
+
+class RestockOrder(SQLModel, table=True):
+    __tablename__ = "restock_orders"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    distributor_id: int = Field(foreign_key="distributors.id")
+    created_by_user_id: Optional[str] = None
+    status: RestockOrderStatus = Field(default=RestockOrderStatus.draft)
+    total_items_ordered: int = Field(default=0)
+    total_cost: float = Field(default=0.0)
+    expected_delivery_date: Optional[datetime] = None
+    actual_delivery_date: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    approved_at: Optional[datetime] = None
+    sent_at: Optional[datetime] = None
+    received_at: Optional[datetime] = None
+    notes: Optional[str] = None
+
+
+class RestockItem(SQLModel, table=True):
+    __tablename__ = "restock_items"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    restock_order_id: int = Field(foreign_key="restock_orders.id")
+    sku: str = Field(foreign_key="catalogue.sku")
+    qty_ordered: float
+    qty_received: float = Field(default=0)
+    unit_price: float
+    line_total: float = Field(default=0.0)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
