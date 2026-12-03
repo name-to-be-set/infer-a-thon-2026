@@ -234,6 +234,20 @@ def decide(
     else:
         status = "ACCEPT"
 
+    # Human gate: large orders and khata beyond the credit limit always need a
+    # shopkeeper decision, even when the stock and credit rules pass.
+    if total_value > settings.LARGE_ORDER_LIMIT:
+        reasons.append(
+            f"Large order Rs {total_value:.0f} above Rs {settings.LARGE_ORDER_LIMIT:.0f} "
+            "— shopkeeper approval required."
+        )
+    if customer.khata_balance + total_value > customer.credit_limit:
+        reasons.append(
+            f"Khata Rs {customer.khata_balance:.0f} plus order Rs {total_value:.0f} "
+            f"exceeds credit limit Rs {customer.credit_limit:.0f} "
+            "— shopkeeper approval required."
+        )
+
     return DecisionResult(
         status=status,
         reasons=reasons,

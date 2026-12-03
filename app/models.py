@@ -169,6 +169,7 @@ class Order(SQLModel, table=True):
     approval_state: ApprovalState = Field(default=ApprovalState.pending)
     approved_by: Optional[str] = None
     approved_at: Optional[datetime] = None
+    khata_approved_by: Optional[str] = None  # shopkeeper override for a khata remainder
     total_value: Optional[float] = None
     total: Optional[float] = None
     requested_date: Optional[datetime] = None

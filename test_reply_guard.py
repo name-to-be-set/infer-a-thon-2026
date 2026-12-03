@@ -13,10 +13,11 @@ from app.models import (
     Invoice,
     Order,
     OrderStatus,
+    OutboundMessage,
     Payment,
 )
 from app.pipeline import guard, reply
-from app.main import run_pipeline
+from app.main import handle_payment_webhook, run_pipeline
 
 
 class ReplyAndGuardTests(unittest.TestCase):
@@ -227,6 +228,92 @@ class ReplyAndGuardTests(unittest.TestCase):
 
         self.assertIn("shopkeeper", message.casefold())
         self.assertNotIn("1,200", message)
+
+
+    def test_guard_blocks_credit_disclosure_in_all_customer_languages(self):
+        with patch(
+            "app.pipeline.guard.sie.guard",
+            return_value=SimpleNamespace(
+                data={"verdict": "pass", "prob_unsafe": 0.01},
+                model="test-guard",
+            ),
+        ):
+            for text in (
+                "Your credit limit is Rs 5,000.",
+                "आपका क्रेडिट लिमिट Rs 5,000 है",
+                "আপনার ক্রেডিট লিমিট ৫০০০ টাকা",
+                "आपका बकाया Rs 500 है",
+                "আপনার খাতা ব্যালেন্স ৫০০ টাকা",
+            ):
+                result = guard.check(text)
+                self.assertTrue(result.blocked, text)
+                self.assertEqual(result.verdict, "fail")
+
+            normal = guard.check(
+                "Ji Ramesh, 8 aaj, 92 pending. Baki kal mil jayenge."
+            )
+        self.assertFalse(normal.blocked)
+
+    def test_payment_failure_reply_apologises_with_db_total_and_rejects_invented_numbers(self):
+        with Session(self.engine) as session, patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(data={"text": ""}, mock=True),
+        ):
+            text = reply.compose_payment_failure_reply(
+                customer_name="Ramesh",
+                language="hi-en",
+                order_id="ORD-REPLY",
+                session=session,
+            )
+        self.assertIn("Ramesh Store", text)
+        self.assertIn("1,200", text)
+        self.assertIn("maaf", text.casefold())
+        self.assertIn("UPI", text)
+
+        with Session(self.engine) as session, patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(
+                data={"text": "Sorry, please pay Rs 999 instead."},
+                mock=False,
+            ),
+        ):
+            safe = reply.compose_payment_failure_reply(
+                customer_name="Ramesh",
+                language="hi-en",
+                order_id="ORD-REPLY",
+                session=session,
+            )
+        self.assertNotIn("999", safe)
+        self.assertIn("Ramesh Store", safe)
+
+    def test_failed_payment_webhook_sends_a_guarded_apology(self):
+        with patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(data={"text": ""}, mock=True),
+        ), Session(self.engine) as session:
+            result = handle_payment_webhook(
+                order_id="ORD-REPLY",
+                amount=1200,
+                reference="failed-ref-1",
+                status="failed",
+                session=session,
+            )
+            message = session.exec(
+                select(OutboundMessage).where(
+                    OutboundMessage.order_id == "ORD-REPLY"
+                )
+            ).first()
+            payment = session.exec(
+                select(Payment).where(Payment.reference == "failed-ref-1")
+            ).first()
+
+        self.assertFalse(result[0]["success"])
+        self.assertEqual(payment.status.value, "rejected")
+        self.assertIsNotNone(message)
+        self.assertIn("maaf", message.text.casefold())
+        self.assertIn("1,200", message.text)
+        self.assertEqual(message.guard_verdict, "pass")
+        self.assertNotIn("credit", message.text.casefold())
 
 
 if __name__ == "__main__":

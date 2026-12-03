@@ -17,6 +17,7 @@ logger = logging.getLogger("audit")
 def log(
     session: Session,
     step: str,
+    actor: str = "agent",
     order_id: Optional[str] = None,
     message_id: Optional[str] = None,
     input_summary: Optional[str] = None,
@@ -30,7 +31,7 @@ def log(
     event_time = datetime.now(timezone.utc)
     entry = AuditEntry(
         time=event_time,
-        actor="agent",
+        actor=actor,
         action=step,
         details=output_summary[:500] if output_summary else None,
         order_id=order_id,

@@ -35,6 +35,8 @@ streamlit run frontend/streamlit_app.py
 Then open **http://localhost:8501** in your browser.
 
 > Without a SIE API key, the app runs in **MOCK mode** — all pipeline steps work with simulated AI output so you can test the full flow end to end.
+>
+> The Superlinked key must stay in `.env` (gitignored). `.env.example` contains only a placeholder. Run `python test_api_key.py` to verify a real key with an actual embed + rerank call. If a key was ever committed or pushed, regenerate it in the Superlinked console and replace it in `.env`.
 
 ---
 

@@ -1,117 +1,105 @@
 #!/usr/bin/env python3
 """
-Test script to verify Superlinked API key is working
+Verify the Superlinked (SIE) key the project is allowed to use.
+
+Run:  python test_api_key.py
+
+The key must live in .env (gitignored), never in a committed file. With no key
+the app runs in deterministic MOCK mode and this script only reports that.
 """
 
 import json
-import os
+import sys
 from pathlib import Path
 
-def test_mcp_config():
-    """Test if mcp.json is properly configured"""
-    
-    print("=" * 70)
-    print("              🔍 TESTING API KEY CONFIGURATION")
-    print("=" * 70)
-    
-    # Check if mcp.json exists
-    mcp_path = Path("mcp.json")
-    if not mcp_path.exists():
-        print("❌ ERROR: mcp.json not found in current directory")
-        return False
-    
-    print("✅ mcp.json file found\n")
-    
-    # Read and parse mcp.json
+
+def _configured_key():
+    """Read the key from .env via the app settings, never print it."""
     try:
-        with open(mcp_path, 'r') as f:
-            config = json.load(f)
-        print("✅ mcp.json is valid JSON\n")
-    except json.JSONDecodeError as e:
-        print(f"❌ ERROR: mcp.json has invalid JSON: {e}")
+        from app.config import settings
+    except Exception as exc:  # pragma: no cover - dependency guard
+        print(f"[ERROR] Could not load app settings: {exc}")
+        return None
+    key = (settings.SIE_API_KEY or "").strip()
+    if not key or "YOUR_API_KEY" in key:
+        return None
+    return key
+
+
+def test_mcp_config():
+    """Check the optional MCP config (mcp.json is gitignored)."""
+    path = Path("mcp.json")
+    if not path.exists():
+        print("[INFO] No mcp.json (optional; the app reads .env).")
+        return True
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        print("[ERROR] mcp.json is not valid JSON.")
         return False
-    
-    # Check Superlinked config
-    if 'superlinked' not in config:
-        print("❌ ERROR: 'superlinked' key not found in mcp.json")
+    sie_config = config.get("superlinked")
+    if not sie_config:
+        print("[ERROR] 'superlinked' section missing from mcp.json.")
         return False
-    
-    print("✅ 'superlinked' section found\n")
-    
-    sie_config = config['superlinked']
-    
-    # Check API key
-    if 'api_key' not in sie_config:
-        print("❌ ERROR: 'api_key' not found in superlinked config")
+    key = sie_config.get("api_key", "")
+    if "YOUR_API_KEY" in key or not key.startswith("sk-sie-"):
+        print("[ERROR] mcp.json has a placeholder or invalid API key.")
         return False
-    
-    api_key = sie_config['api_key']
-    
-    # Check if it's a placeholder
-    if api_key == "sk-sie-YOUR_API_KEY_HERE" or api_key.startswith("YOUR_"):
-        print("❌ ERROR: API key is still a placeholder!")
-        print(f"   Current value: {api_key}")
-        print("\n   ACTION REQUIRED:")
-        print("   1. Go to https://console.superlinked.com")
-        print("   2. Copy your actual API key")
-        print("   3. Replace it in mcp.json")
-        return False
-    
-    # Validate API key format
-    if not api_key.startswith("sk-sie-"):
-        print("❌ ERROR: API key doesn't look valid (should start with 'sk-sie-')")
-        print(f"   Current value: {api_key[:20]}...")
-        return False
-    
-    print("✅ API key format is valid")
-    print(f"   Key: {api_key[:20]}...{api_key[-10:]}\n")
-    
-    # Check if enabled
-    if 'enabled' not in sie_config:
-        print("⚠️  WARNING: 'enabled' not set, assuming True\n")
-    elif sie_config['enabled']:
-        print("✅ Superlinked is enabled\n")
-    else:
-        print("❌ ERROR: Superlinked is disabled!")
-        print("   Set 'enabled': true in mcp.json\n")
-        return False
-    
-    print("=" * 70)
-    print("              ✅ API KEY IS PROPERLY CONFIGURED!")
-    print("=" * 70)
-    print("\n📝 NEXT STEPS:")
-    print("   1. Restart Kiro IDE")
-    print("   2. Try using AI features in this chat")
-    print("   3. Your $20 credit will be used automatically")
-    print("\n💡 TIPS:")
-    print("   • Check console.superlinked.com to monitor usage")
-    print("   • Each AI call costs $0.001 - $0.10")
-    print("   • $20 = approximately 400-1000 API calls")
-    
+    print("[OK] mcp.json has a Superlinked key (value hidden).")
     return True
 
 
 def test_env_file():
-    """Check if .env file exists and has DATABASE_URL"""
-    print("\n" + "=" * 70)
-    print("              🔍 CHECKING .env FILE (Optional)")
-    print("=" * 70)
-    
-    env_path = Path(".env")
-    if env_path.exists():
-        print("✅ .env file found")
-        with open(env_path, 'r') as f:
-            content = f.read()
-            if "DATABASE_URL" in content:
-                print("✅ DATABASE_URL configured")
-            if "DEBUG" in content:
-                print("✅ DEBUG mode configured")
-    else:
-        print("ℹ️  .env file not found (using defaults)")
+    """Check .env presence without ever printing the key."""
+    path = Path(".env")
+    if not path.exists():
+        print("[INFO] No .env — MOCK mode (offline, deterministic).")
+        return True
+    content = path.read_text(encoding="utf-8")
+    print("[OK] .env found (key value hidden).")
+    if "DATABASE_URL" not in content:
+        print("[INFO] DATABASE_URL not set; default SQLite path is used.")
+    return True
+
+
+def test_live_sie():
+    """Make one real SIE call: proof the key works, not just config parsing."""
+    key = _configured_key()
+    if not key:
+        print("[INFO] No live SIE key in .env — skipping live call (MOCK mode).")
+        return True
+
+    from app.sie_client import SIEGateway
+
+    gateway = SIEGateway(api_key=key)
+    if not gateway.live:
+        print("[ERROR] SIE SDK not initialised — check sie-sdk install and key.")
+        return False
+
+    try:
+        embed = gateway.encode("maggi 2 min")
+        rerank = gateway.rerank(
+            "magi noodles", ["Maggi Masala 12-pack | Maggi 2 min | magi noodles"]
+        )
+    except Exception as exc:
+        print(f"[ERROR] Live SIE call failed: {exc}")
+        return False
+
+    if embed.mock or rerank.mock or not rerank.data.get("scores"):
+        print("[ERROR] SIE fell back to MOCK — check the key/credits.")
+        return False
+    print(
+        f"[OK] Live SIE verified: embed={embed.model}, "
+        f"rerank={rerank.model}, score={rerank.data['scores'][0]:.3f}"
+    )
+    return True
 
 
 if __name__ == "__main__":
-    success = test_mcp_config()
-    test_env_file()
-    
-    exit(0 if success else 1)
+    ok = test_mcp_config() and test_env_file() and test_live_sie()
+    if ok:
+        print("\n[OK] Superlinked configuration verified.")
+        print("If this key was ever committed/pushed, regenerate it and keep only .env.")
+    else:
+        print("\n[ERROR] Superlinked verification failed.")
+    sys.exit(0 if ok else 1)

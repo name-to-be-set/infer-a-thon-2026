@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 from app.database import create_db_and_tables, engine, get_session
 from app.models import (
     Order, OrderItem, Customer, Catalogue, Payment, OutboundMessage,
-    AuditEntry, StockEvent, OrderStatus, ApprovalState, DecisionStatus,
+    AuditEntry, StockEvent, Delivery, OrderStatus, ApprovalState, DecisionStatus,
     MessageType,
 )
 from app.schemas import (
@@ -310,6 +310,38 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                           input_summary=text[:200],
                           output_summary=f"buyer={ext.buyer_raw} items={len(ext.items)}")
 
+            # Repeat order ("same as last time"): reuse the items of the most
+            # similar past order found with SIE embed + rerank.
+            if match.is_repeat_request(text) and not ext.items:
+                if not order.customer_id:
+                    early_buyer = match.match_buyer(session, order.buyer_raw or ext.buyer_raw or "")
+                    if early_buyer.status == "matched" and early_buyer.best:
+                        order.customer_id = early_buyer.best.sku
+                        order.customer_match_score = early_buyer.confidence
+                repeat = match.match_repeat_order(
+                    session, order.customer_id, text, exclude_order_id=order_id
+                )
+                if repeat:
+                    ext.items = [
+                        extract.RawItem(
+                            text=item["name"], qty=item["qty"], unit=item["unit"]
+                        )
+                        for item in repeat["items"]
+                    ]
+                    session.add(order)
+                    session.commit()
+                    audit_svc.log(
+                        session,
+                        "match_repeat",
+                        order_id=order_id,
+                        model_used=repeat["model_used"],
+                        input_summary=text[:200],
+                        output_summary=(
+                            f"repeat -> {repeat['summary']}, "
+                            f"confidence {repeat['confidence']:.2f}"
+                        ),
+                    )
+
             # Only bail as non-order if the intent says so AND nothing was extracted
             if und.intent not in ("order", "change") and not ext.items:
                 order.status = OrderStatus.cancelled
@@ -352,14 +384,35 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
             if buyer_match.status == "matched" and buyer_match.best:
                 order.customer_id = buyer_match.best.sku  # sku = customer id here
                 order.customer_match_score = buyer_match.confidence
+            audit_svc.log(
+                session,
+                "match_buyer",
+                order_id=order_id,
+                model_used=buyer_match.model_used,
+                input_summary=order.buyer_raw or "",
+                output_summary=(
+                    f"buyer '{order.buyer_raw or ''}' -> "
+                    f"{buyer_match.best.name if buyer_match.best else 'no match'}, "
+                    f"confidence {buyer_match.confidence:.2f} ({buyer_match.status})"
+                ),
+            )
 
             # Match items
             matched_items = []
             unmatched_items = []
             ask_items = []
+            match_details = []
+            models_used = set()
 
             for raw_item in ext.items:
                 item_match = match.match_item(session, raw_item.text)
+                if item_match.model_used:
+                    models_used.add(item_match.model_used)
+                if item_match.best:
+                    match_details.append(
+                        f"'{raw_item.text}' -> {item_match.best.name}, "
+                        f"confidence {item_match.confidence:.2f} ({item_match.status})"
+                    )
                 catalogue_item = None
                 if item_match.best:
                     catalogue_item = session.get(Catalogue, item_match.best.sku)
@@ -400,8 +453,17 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
 
             session.commit()
 
-            audit_svc.log(session, "match", order_id=order_id,
-                          output_summary=f"matched={len(matched_items)} ask={len(ask_items)} no_match={len(unmatched_items)}")
+            audit_svc.log(
+                session,
+                "match",
+                order_id=order_id,
+                model_used=" + ".join(sorted(models_used)) if models_used else settings.GENERATE_MODEL,
+                input_summary="; ".join(item.text for item in ext.items)[:200],
+                output_summary=(
+                    f"matched={len(matched_items)} ask={len(ask_items)} "
+                    f"no_match={len(unmatched_items)} | " + "; ".join(match_details)
+                ),
+            )
 
             # ── STEP 6: DECIDE ────────────────────────────────────────────────
             order.status = OrderStatus.deciding
@@ -588,6 +650,9 @@ def get_order(order_id: str, session: Session = Depends(get_session)):
     outbound = session.exec(
         select(OutboundMessage).where(OutboundMessage.order_id == order_id)
     ).first()
+    delivery = session.exec(
+        select(Delivery).where(Delivery.order_id == order_id)
+    ).first()
 
     return {
         "id": order.id,
@@ -634,6 +699,12 @@ def get_order(order_id: str, session: Session = Depends(get_session)):
             "commits_money": outbound.commits_money,
             "release_state": outbound.release_state,
         } if outbound else None,
+        "delivery": {
+            "id": delivery.id,
+            "partner": delivery.partner,
+            "status": delivery.status,
+            "requested_at": delivery.requested_at.isoformat(),
+        } if delivery else None,
         "audit": [
             {
                 "step": a.step,
@@ -664,19 +735,46 @@ def approve_order(
     action: ApprovalAction,
     session: Session = Depends(get_session),
 ):
+    if action.action in ("approve", "approve_khata"):
+        if not session.get(Order, order_id):
+            raise HTTPException(status_code=404, detail="Order not found")
+
     if action.action == "approve":
-        result = approval_svc.approve(session, order_id, approved_by=action.approved_by)
+        try:
+            result = approval_svc.approve(
+                session, order_id, approved_by=action.approved_by
+            )
+        except ValueError as e:
+            # Gate failed: the order stays awaiting_payment and the shopkeeper
+            # has already been alerted with approve-khata / reject options.
+            raise HTTPException(status_code=409, detail=str(e))
+    elif action.action == "approve_khata":
+        order = session.get(Order, order_id)
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        order.khata_approved_by = action.approved_by
+        order.needs_approval = True
+        session.add(order)
+        session.commit()
+        try:
+            result = approval_svc.approve(
+                session, order_id, approved_by=action.approved_by
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e))
     elif action.action == "reject":
         result = approval_svc.reject(session, order_id, rejected_by=action.approved_by,
                                       reason=action.rejection_reason)
     elif action.action == "complete":
-        result = approval_svc.mark_completed(session, order_id)
+        result = approval_svc.mark_completed(
+            session, order_id, completed_by=action.approved_by
+        )
     else:
-        raise HTTPException(status_code=400, detail="action must be approve | reject | complete")
+        raise HTTPException(
+            status_code=400,
+            detail="action must be approve | approve_khata | reject | complete",
+        )
 
-    audit_svc.log(session, "approval", order_id=order_id,
-                  input_summary=f"action={action.action}",
-                  output_summary=str(result))
     return result
 
 
@@ -783,7 +881,86 @@ def handle_payment_webhook(
         audit_svc.log(session, "payment_webhook", order_id=order_id,
                       input_summary=f"ref={reference} amt={amount}",
                       output_summary=f"error={result.get('error')}", success=False)
+
+        # A gateway rejection is customer-facing: apologise and offer the next
+        # step. The message is composed from DB facts and guard-checked like
+        # every other outgoing message.
+        if result.get("customer_apology"):
+            from app.pipeline import guard as guard_svc, reply as reply_svc
+
+            order = session.get(Order, order_id)
+            if not order:
+                return {"success": False, "error": f"Order {order_id} not found"}, 400
+            customer = session.get(Customer, order.customer_id) if order.customer_id else None
+            buyer_name = customer.name if customer else (order.buyer_raw or "valued customer")
+            reply_text = reply_svc.compose_payment_failure_reply(
+                customer_name=buyer_name,
+                language=order.source_language,
+                order_id=order_id,
+                session=session,
+            )
+            guard_result = guard_svc.check(reply_text, order_context="ASK")
+            if guard_result.blocked:
+                reply_text = reply_svc.neutral_safe_reply(
+                    buyer_name, order.source_language
+                )
+            session.add(OutboundMessage(
+                order_id=order_id,
+                to_customer=order.customer_id or order.buyer_raw or "unknown",
+                language=order.source_language,
+                text=reply_text,
+                guard_model=guard_result.model,
+                guard_verdict=guard_result.verdict,
+                guard_prob_unsafe=guard_result.prob_unsafe,
+                commits_money=False,
+                release_state="immediate",
+            ))
+            session.commit()
+            audit_svc.log(session, "reply", order_id=order_id,
+                          output_summary="payment_failure_apology guard="
+                                         f"{guard_result.verdict}")
         return {"success": False, "error": result.get("error")}, 400
+
+
+@app.post("/payments/simulate", tags=["Payments"])
+async def simulate_payment(
+    order_id: str = Form(...),
+    amount: float = Form(...),
+    reference: str = Form(...),
+    screenshot: Optional[UploadFile] = File(default=None),
+    session: Session = Depends(get_session),
+):
+    """
+    Chat-side 'send payment' box. We cannot see money inside a UPI app, so this
+    only saves an UNVERIFIED attempt for the shopkeeper. A screenshot is stored
+    as a note and is never proof — only /webhook/payment can verify money.
+    """
+    from app.services.payment import PaymentService
+
+    proof_name = None
+    if screenshot and screenshot.filename:
+        proof_name = screenshot.filename
+        file_path = os.path.join(UPLOAD_DIR, f"{uuid.uuid4()}_{proof_name}")
+        with open(file_path, "wb") as f:
+            f.write(await screenshot.read())
+
+    result = PaymentService(session).record_simulated_payment(
+        order_id=order_id,
+        amount=amount,
+        reference=reference,
+        proof_image=proof_name,
+    )
+    audit_svc.log(
+        session,
+        "payment_simulated",
+        order_id=order_id,
+        input_summary=f"ref={reference} amt={amount} screenshot={bool(proof_name)}",
+        output_summary=str(result),
+        success=bool(result.get("success")),
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=409, detail=result.get("error", "Duplicate payment"))
+    return result
 
 
 @app.get("/payments/{customer_id}", tags=["Payments"])
@@ -1172,12 +1349,15 @@ def cancel_restock_order(
 @app.get("/audit", tags=["Audit"])
 def get_audit(
     order_id: Optional[str] = None,
+    step: Optional[str] = None,
     limit: int = 100,
     session: Session = Depends(get_session),
 ):
     stmt = select(AuditEntry).order_by(AuditEntry.created_at.desc())
     if order_id:
         stmt = stmt.where(AuditEntry.order_id == order_id)
+    if step:
+        stmt = stmt.where(AuditEntry.step == step)
     entries = session.exec(stmt).all()
     return [
         {
@@ -1235,6 +1415,11 @@ def get_config():
             "overdue_days_limit": s.OVERDUE_DAYS_LIMIT,
             "min_order_value": s.MIN_ORDER_VALUE,
             "default_low_stock_threshold": s.DEFAULT_LOW_STOCK_THRESHOLD,
+            "large_order_limit": s.LARGE_ORDER_LIMIT,
+        },
+        "approval": {
+            "large_order_limit": s.LARGE_ORDER_LIMIT,
+            "delivery_partner": s.DELIVERY_PARTNER,
         },
         "models": {
             "embed": s.EMBED_MODEL,

@@ -577,6 +577,102 @@ def compose_reply(
     return _fallback_reply(ctx)
 
 
+PAYMENT_FAILURE_SYSTEM_PROMPT = """You are composing a short WhatsApp reply after a customer's
+payment did not go through. Write naturally in the customer's language (Bengali, Hinglish,
+Hindi or English). Apologise once, briefly. Never blame the customer, the bank, or anyone
+else, and never mention internal rules, credit data, khata balance or dues.
+
+Facts are supplied by the backend: the customer name and the order total. Use them exactly
+as given; never invent an item, a price, a quantity, an amount or a date. No other digits
+may appear in the reply. Offer the customer a simple next step - retry by UPI, cash or bank
+transfer - and ask which they would prefer. Give only the message text, no prefix."""
+
+
+def _payment_failure_fallback(ctx: OrderReplyContext) -> str:
+    """DB-funded fallback used only when generation is unavailable or unsafe."""
+    name = ctx.customer_name
+    amount = f" Rs {_format_amount(ctx.grand_total)}" if ctx.grand_total > 0 else ""
+    if ctx.language == "bn":
+        return (
+            f"জি {name}, দুঃখিত, পেমেন্টটি হয়নি।{amount} আপনি আবার UPI, নগদ বা ব্যাংক "
+            f"দিয়ে পাঠাতে পারেন। বলুন, কীভাবে করবেন?"
+        )
+    if ctx.language == "hi":
+        return (
+            f"जी {name}, माफ़ कीजिए, भुगतान नहीं हो पाया।{amount} आप दोबारा UPI, नकद या "
+            f"बैंक से भेज सकते हैं। बताएं, कैसे करेंगे?"
+        )
+    if ctx.language == "hi-en":
+        return (
+            f"Ji {name}, maaf kijiye, payment nahi ho payi.{amount} Aap dobara UPI, cash "
+            f"ya bank se bhej sakte hain. Batayein, kaise karenge?"
+        )
+    return (
+        f"Hi {name}, sorry, the payment did not go through.{amount} You can retry by UPI, "
+        f"cash or bank transfer. How would you like to pay?"
+    )
+
+
+def compose_payment_failure_reply(
+    customer_name: str,
+    language: str,
+    order_id: str,
+    session: Session,
+    total_value: Optional[float] = None,
+) -> str:
+    """Compose a warm, guarded reply after the payment gateway rejects a payment.
+
+    The only figure used is the order total from the database. The LLM may only
+    rephrase it; any invented number is discarded in favour of the DB fallback.
+    """
+    from app.models import Customer, Order
+
+    order = session.get(Order, order_id) if order_id else None
+    customer = session.get(Customer, order.customer_id) if order and order.customer_id else None
+    name = (customer.name if customer else customer_name) or "valued customer"
+    lang = language if language in {"hi-en", "hi", "bn", "en"} else "en"
+    if total_value is not None:
+        total = float(total_value)
+    elif order and order.total_value is not None:
+        total = float(order.total_value)
+    else:
+        total = 0.0
+
+    ctx = OrderReplyContext(
+        order_id=order_id,
+        customer_name=name,
+        language=lang,
+        decision_status="ASK",
+        subtotal=total,
+        grand_total=total,
+        payment_status="failed",
+        customer_action_required=True,
+    )
+
+    prompt = (
+        "Write the customer's payment-failure reply using only these verified facts. "
+        "Apologise briefly, offer a retry option, and ask how they want to pay. "
+        "Do not mention khata, dues, credit, or internal rules. No extra numbers.\n"
+        f"customer_name={name}\nlanguage={lang}\norder_total={total:g}\n"
+    )
+    try:
+        result = sie.generate(prompt, system=PAYMENT_FAILURE_SYSTEM_PROMPT)
+        generated = (result.data.get("text") or "").strip()
+        allowed = _public_numbers({"total": total}) if total else set()
+        reply_numbers = {
+            _canonical_number(token)
+            for token in _NUMBER_PATTERN.findall(_ascii_digits(generated))
+        }
+        if not result.mock and generated and None not in reply_numbers:
+            if not reply_numbers or reply_numbers.issubset(allowed):
+                return generated
+        if not result.mock and generated:
+            logger.warning("Payment-failure reply contained unsupported numbers; using fallback")
+    except Exception:
+        logger.exception("Payment-failure reply generation failed; using verified fallback")
+    return _payment_failure_fallback(ctx)
+
+
 def neutral_safe_reply(customer_name: str, language: str) -> str:
     """Number-free neutral replacement for any message blocked by the guard."""
     name = customer_name or "there"

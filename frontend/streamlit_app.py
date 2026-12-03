@@ -40,6 +40,8 @@ STATUS_COLORS = {
     "matching":          "#4A90D9",
     "deciding":          "#4A90D9",
     "awaiting_approval": "#F5A623",
+    "awaiting_payment":  "#F5A623",
+    "payment_verified":  "#7ED321",
     "approved":          "#7ED321",
     "partially_filled":  "#9B59B6",
     "rejected":          "#D0021B",
@@ -102,9 +104,12 @@ def api_alive() -> bool:
         return False
 
 
-def api_post(path: str, json_data: dict = None, files=None, data=None):
+def api_post(path: str, json_data: dict = None, files=None, data=None, params=None):
     try:
-        r = requests.post(f"{API}{path}", json=json_data, files=files, data=data, timeout=10)
+        r = requests.post(
+            f"{API}{path}", json=json_data, files=files, data=data,
+            params=params, timeout=10,
+        )
         return r.json(), r.ok
     except Exception as e:
         return {"error": str(e)}, False
@@ -225,6 +230,86 @@ if page == "📥 Inbox / Simulator":
                 else:
                     st.warning(resp.get("detail", str(resp)))
 
+        # ── Payment simulator: honest demo, no peeking inside UPI ─────────────
+        st.divider()
+        st.subheader("💳 Send Payment (simulated)")
+        st.caption(
+            "We cannot see money inside a UPI app. This only saves an UNVERIFIED "
+            "attempt for the shopkeeper. A screenshot is not proof — only a "
+            "provider webhook can confirm money."
+        )
+        with st.form("send_payment"):
+            pay_order = st.text_input(
+                "Order ID", value=st.session_state.get("last_order_id", "")
+            )
+            pay_amount = st.number_input("Amount (Rs)", min_value=0.0, step=100.0)
+            pay_ref = st.text_input("UPI Reference", placeholder="UPI123456789")
+            pay_shot = st.file_uploader(
+                "Screenshot (optional — NEVER proof of payment)",
+                type=["jpg", "jpeg", "png"],
+            )
+            pay_sent = st.form_submit_button(
+                "💾 Save pending payment", use_container_width=True
+            )
+
+        if pay_sent:
+            pay_files = None
+            if pay_shot:
+                pay_files = {
+                    "screenshot": (pay_shot.name, pay_shot.read(), pay_shot.type)
+                }
+            resp, ok = api_post(
+                "/payments/simulate",
+                data={
+                    "order_id": pay_order,
+                    "amount": pay_amount,
+                    "reference": pay_ref,
+                },
+                files=pay_files,
+            )
+            if ok:
+                st.session_state["last_payment_ref"] = pay_ref
+                st.success(
+                    f"Pending payment saved (ref {pay_ref}). Awaiting the provider "
+                    "webhook — not verified."
+                )
+            else:
+                st.warning(resp.get("detail", str(resp)))
+
+        if st.button("⚡ Mock payment gateway (fire webhook)", use_container_width=True):
+            ref = st.session_state.get("last_payment_ref") or pay_ref
+            resp, ok = api_post(
+                "/webhook/payment",
+                params={
+                    "order_id": pay_order,
+                    "amount": pay_amount,
+                    "reference": ref,
+                    "status": "success",
+                },
+            )
+            if ok:
+                st.success(f"Webhook result: {resp.get('status', 'processed')}")
+                if resp.get("next_action") == "ask_remainder":
+                    st.warning(
+                        "Short payment — ask the customer about Rs. "
+                        f"{resp.get('remainder', 0):g} remaining."
+                    )
+                if resp.get("shopkeeper_alert"):
+                    st.error("Shopkeeper alerted: extra money received.")
+                bust_cache()
+            else:
+                st.error(str(resp.get("detail", resp)))
+
+        alerts = cached_get(
+            "/audit",
+            {"step": "shopkeeper_alert", "limit": 10},
+            cache_key=st.session_state["cache_key"],
+        ) or []
+        if alerts:
+            st.caption(f"🔔 {len(alerts)} shopkeeper alert(s)")
+            for a in alerts[:3]:
+                st.warning(str(a.get("error_message") or a.get("output_summary")))
+
     with col_pipeline:
         st.subheader("Pipeline View")
         last_id = st.session_state.get("last_order_id")
@@ -260,11 +345,19 @@ if page == "📥 Inbox / Simulator":
                     for step in audit:
                         icon = "✅" if step.get("success") else "❌"
                         ms = step.get("latency_ms", "")
+                        model = step.get("model_used") or ""
+                        sie_badge = "🔷 SIE " if any(
+                            key in model for key in (
+                                "bge-m3", "reranker", "Qwen3", "granite", "gliner",
+                            )
+                        ) else ""
                         st.markdown(
                             f"{icon} **{step['step'].upper()}** "
                             f"{'— ' + str(ms) + 'ms' if ms else ''} "
-                            f"— {(step.get('output_summary') or '')[:80]}"
+                            f"— {(step.get('output_summary') or '')[:200]}"
                         )
+                        if model:
+                            st.caption(f"{sie_badge}model: {model}")
                 else:
                     st.info("Pipeline still running... refresh in a moment.")
 
@@ -440,7 +533,26 @@ elif page == "✅ Approval Queue":
                             bust_cache()
                             st.rerun()
                         else:
-                            st.error(str(resp))
+                            st.error(str(resp.get("detail", resp)))
+
+                    if st.button(
+                        "💳 APPROVE KHATA",
+                        key=f"approve_khata_{oid}",
+                        use_container_width=True,
+                    ):
+                        resp, ok = api_post(
+                            f"/orders/{oid}/approve",
+                            json_data={
+                                "action": "approve_khata",
+                                "approved_by": approver,
+                            },
+                        )
+                        if ok:
+                            st.success("Approved with khata; delivery requested.")
+                            bust_cache()
+                            st.rerun()
+                        else:
+                            st.error(str(resp.get("detail", resp)))
 
                     reject_reason = st.text_input("Reject Reason", key=f"rr_{oid}", placeholder="optional")
                     if st.button("❌ REJECT", key=f"reject_{oid}", use_container_width=True):
@@ -466,6 +578,37 @@ elif page == "✅ Approval Queue":
                             st.rerun()
                         else:
                             st.error(str(resp))
+
+
+    # Failed approvals: the order stayed awaiting_payment. Give the owner
+    # explicit Approve-khata / Reject actions right on the alert.
+    blocked = cached_get(
+        "/audit",
+        {"step": "approval_blocked", "limit": 10},
+        cache_key=st.session_state["cache_key"],
+    ) or []
+    if blocked:
+        st.divider()
+        st.subheader("🚫 Approval Blocked — needs your decision")
+        owner = st.text_input("Your Name (blocked orders)", value="Owner", key="blocked_owner")
+        for b in blocked:
+            oid = b.get("order_id") or "?"
+            st.error(f"**{oid}:** {b.get('error_message') or b.get('output_summary')}")
+            c1, c2 = st.columns(2)
+            if c1.button("💳 Approve khata", key=f"blocked_khata_{b.get('id')}"):
+                api_post(
+                    f"/orders/{oid}/approve",
+                    json_data={"action": "approve_khata", "approved_by": owner},
+                )
+                bust_cache()
+                st.rerun()
+            if c2.button("❌ Reject", key=f"blocked_reject_{b.get('id')}"):
+                api_post(
+                    f"/orders/{oid}/approve",
+                    json_data={"action": "reject", "approved_by": owner},
+                )
+                bust_cache()
+                st.rerun()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -633,6 +776,36 @@ elif page == "💰 Payments & Dues":
             hide_index=True,
         )
 
+        # Chat submissions are pending until the provider webhook arrives.
+        st.subheader("Pending Payment Attempts (not verified)")
+        pending_rows = []
+        for c in customers:
+            for p in api_get(f"/customers/{c['id']}/payments") or []:
+                if p.get("status") == "pending":
+                    pending_rows.append({
+                        "Customer": c["name"],
+                        "Order": p.get("order_id"),
+                        "Amount": p.get("amount"),
+                        "UPI Ref": p.get("reference"),
+                        "Notes": p.get("notes"),
+                    })
+        if pending_rows:
+            st.dataframe(pd.DataFrame(pending_rows), use_container_width=True, hide_index=True)
+        else:
+            st.info("No pending payment attempts.")
+
+        st.subheader("🔔 Shopkeeper Alerts")
+        pay_alerts = cached_get(
+            "/audit",
+            {"step": "shopkeeper_alert", "limit": 20},
+            cache_key=st.session_state["cache_key"],
+        ) or []
+        if pay_alerts:
+            for a in pay_alerts:
+                st.error(str(a.get("error_message") or a.get("output_summary")))
+        else:
+            st.info("No payment alerts.")
+
         # Payment history per customer
         st.subheader("Payment History")
         selected_cust = st.selectbox("Select Customer", [c["name"] for c in customers])
@@ -752,13 +925,21 @@ elif page == "⚙️ Config & Metrics":
             st.subheader("Business Rules")
             r = config.get("rules", {})
             st.table({
-                "Rule": ["Overdue days limit", "Min order value", "Low stock default"],
+                "Rule": [
+                    "Overdue days limit", "Min order value", "Low stock default",
+                    "Large-order approval limit",
+                ],
                 "Value": [
                     f"{r.get('overdue_days_limit', 30)} days",
                     f"Rs. {r.get('min_order_value', 200)}",
                     f"{r.get('default_low_stock_threshold', 5)} units",
+                    f"Rs. {r.get('large_order_limit', 5000)}",
                 ],
             })
+            a = config.get("approval", {})
+            st.caption(
+                f"Delivery partner after approval: {a.get('delivery_partner', 'default')}"
+            )
 
         with col2:
             st.subheader("AI Models in Use")

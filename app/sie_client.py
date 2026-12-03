@@ -20,6 +20,7 @@ import hashlib
 import logging
 import math
 import os
+import re
 from typing import Optional, List, Dict, Any
 
 from app.config import settings
@@ -38,6 +39,32 @@ COST_TABLE = {
 }
 
 _cache: Dict[str, Any] = {}
+
+
+def text_features(text: str, dims: int = 64) -> List[float]:
+    """Deterministic character/word n-gram vector used in MOCK mode.
+
+    Character grams let 'magi' match 'maggi' and 'exel' match 'excel' without
+    any network call. The real bge-m3 endpoint returns dense vectors instead.
+    """
+    cleaned = re.sub(r"[^\w\s]+", " ", text.casefold())
+    vector = [0.0] * dims
+    for token in cleaned.split():
+        for n in (2, 3):
+            for i in range(max(0, len(token) - n + 1)):
+                gram = token[i:i + n]
+                bucket = int(hashlib.md5(gram.encode("utf-8")).hexdigest()[:8], 16) % dims
+                vector[bucket] += 1.0
+        bucket = int(hashlib.md5(token.encode("utf-8")).hexdigest()[:8], 16) % dims
+        vector[bucket] += 2.0
+    norm = math.sqrt(sum(value * value for value in vector)) or 1.0
+    return [value / norm for value in vector]
+
+
+def cosine_similarity(left: List[float], right: List[float]) -> float:
+    if not left or not right or len(left) != len(right):
+        return 0.0
+    return max(-1.0, min(1.0, sum(a * b for a, b in zip(left, right))))
 
 
 class CallResult:
@@ -201,20 +228,21 @@ class SIEGateway:
     # ── MOCK implementations (deterministic) ─────────────────────────────────
 
     def _mock_encode(self, text: str, model: str) -> CallResult:
-        words = set(text.lower().replace(",", " ").split())
-        return CallResult({"dense": [0.0] * 8, "words": words}, model, 12, 0.0, mock=True)
+        words = set(text.casefold().replace(",", " ").split())
+        return CallResult(
+            {"dense": text_features(text), "words": words},
+            model, 12, 0.0, mock=True,
+        )
 
     def _mock_rerank(self, query: str, candidates: List[str], model: str) -> CallResult:
-        qwords = set(query.lower().replace(",", " ").split())
+        qvec = text_features(query)
+        qtext = query.casefold()
         scores = []
         for cand in candidates:
-            cwords = set(cand.lower().replace(",", " ").split())
-            overlap = len(qwords & cwords)
-            union = len(qwords | cwords) or 1
-            boost = 0.3 if (query.lower() in cand.lower() or
-                            cand.lower() in query.lower()) else 0
-            score = min(1.0, (overlap / union) * 0.7 + boost + 0.1 * (overlap > 0))
-            scores.append(round(score, 3))
+            similarity = cosine_similarity(qvec, text_features(cand))
+            ctext = cand.casefold()
+            boost = 0.25 if (qtext in ctext or ctext in qtext) else 0.0
+            scores.append(round(min(1.0, 0.08 + similarity * 0.92 + boost), 3))
         return CallResult({"scores": scores}, model, 18, 0.0, mock=True)
 
     def _mock_transcribe(self, audio_path: str, model: str) -> CallResult:

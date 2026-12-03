@@ -10,11 +10,11 @@ from app.models import Catalogue, Customer, Distributor, Incoming
 
 
 CATALOGUE = [
-    ("MAG-12PK", "Maggi Masala 12-pack", ["Maggi 12", "Maggi", "Maggi masala box"], "box", 12, 12.0, 40, 3),
+    ("MAG-12PK", "Maggi Masala 12-pack", ["Maggi 12", "Maggi", "Maggi masala box", "Maggi 2 min", "Maggi 2 minute", "magi noodles", "Maggi noodles", "maggi 12 wala"], "box", 12, 12.0, 40, 3),
     ("MAG-6PK", "Maggi Masala 6-pack", ["Maggi 6", "Maggi small"], "box", 6, 78.0, 15, 5),
-    ("SURF-1KG", "Surf Excel 1kg", ["Surf 1kg", "Surf Excel 1 kg", "Surf bada wala"], "unit", 1, 99.0, 20, 6),
+    ("SURF-1KG", "Surf Excel 1kg", ["Surf 1kg", "Surf Excel 1 kg", "Surf bada wala", "Surf exel", "Surf exel 1kg"], "unit", 1, 99.0, 20, 6),
     ("SURF-EW-1KG", "Surf Excel Easy Wash 1kg", ["Surf easy wash", "Surf Easy 1kg"], "unit", 1, 92.0, 18, 6),
-    ("AATA-10KG", "Aashirvaad Atta 10kg", ["Aata 10kg", "Aashirvaad 10", "atta bada"], "bag", 10, 420.0, 12, 4),
+    ("AATA-10KG", "Aashirvaad Atta 10kg", ["Aata 10kg", "Aashirvaad 10", "atta bada", "aata 10 kg", "Aashirvaad atta 10 kg"], "bag", 10, 420.0, 12, 4),
     ("AATA-5KG", "Aashirvaad Atta 5kg", ["Aata 5kg", "Aashirvaad chhota"], "bag", 5, 225.0, 25, 8),
     ("RICE-25KG", "India Gate Basmati 25kg", ["Basmati 25", "chawal 25", "rice bada"], "bag", 25, 1450.0, 6, 2),
     ("OIL-1L", "Fortune Sunflower Oil 1L", ["tel 1 litre", "oil 1l", "Fortune tel"], "unit", 1, 135.0, 30, 10),

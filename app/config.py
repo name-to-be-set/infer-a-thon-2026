@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     MIN_ORDER_VALUE: float = 200.0
     # Low stock threshold per SKU is in the catalogue; this is the global fallback
     DEFAULT_LOW_STOCK_THRESHOLD: int = 5
+    # Orders above this value always need the shopkeeper's approval.
+    LARGE_ORDER_LIMIT: float = 5000.0
+    # Partner used when creating a delivery request after approval.
+    DELIVERY_PARTNER: str = "Local Delivery Partner"
+    # "Same as last time" has no item hints, so its similarity to a past order
+    # summary is naturally weaker than a normal item match.
+    REPEAT_MATCH_MIN_SCORE: float = 0.40
 
     # ── SIE Client Retry Settings ─────────────────────────────────────────────
     SIE_MAX_RETRIES: int = 3

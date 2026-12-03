@@ -23,7 +23,10 @@ def create_db_and_tables():
             "stock_qty": "INTEGER NOT NULL DEFAULT 0",
         },
         "customers": {"khata_balance": "FLOAT NOT NULL DEFAULT 0"},
-        "orders": {"total": "FLOAT"},
+        "orders": {
+            "total": "FLOAT",
+            "khata_approved_by": "VARCHAR",
+        },
         "order_items": {
             "product_id": "TEXT",
             "qty": "FLOAT",
