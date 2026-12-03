@@ -787,6 +787,33 @@ def get_stock(session: Session = Depends(get_session)):
     return stock_svc.get_stock_status(session)
 
 
+@app.get("/stock/low-stock", tags=["Stock Management"])
+def get_low_stock_items(session: Session = Depends(get_session)):
+    """Below-threshold SKUs with the best recommended distributor."""
+    from app.services.distributor import DistributorService
+
+    service = DistributorService(session)
+    low_stock_items = service.check_low_stock_items()
+
+    result = []
+    for item in low_stock_items:
+        best = service.suggest_best_distributor(item["sku"])
+        result.append({
+            "sku": item["sku"],
+            "name": item.get("name"),
+            "current_stock": item["current_stock"],
+            "low_threshold": item["threshold"],
+            "gap": item["shortage"],
+            "best_distributor": {
+                "id": best.id,
+                "name": best.name,
+                "lead_time_days": best.lead_time_days,
+                "reliability_score": best.reliability_score,
+            } if best else None,
+        })
+    return result
+
+
 @app.get("/stock/{sku}", tags=["Stock"])
 def get_stock_item(sku: str, session: Session = Depends(get_session)):
     try:
@@ -1026,9 +1053,6 @@ def add_distributor(
         is_active=True,
     )
     
-    audit_svc.log(session, "add_distributor", input_summary=name,
-                  output_summary=f"distributor_id={dist.id}")
-    
     return {
         "id": dist.id,
         "name": dist.name,
@@ -1123,41 +1147,6 @@ def add_supplier_product(
     if not result:
         raise HTTPException(status_code=404, detail="Distributor or SKU not found")
     
-    audit_svc.log(session, "add_supplier_product",
-                  input_summary=f"distributor={distributor_id} sku={sku}",
-                  output_summary=f"price={supplier_price}")
-    
-    return result
-
-
-@app.get("/stock/low-stock", tags=["Stock Management"])
-def get_low_stock_items(session: Session = Depends(get_session)):
-    """
-    Get all items currently below low-stock threshold.
-    Returns items with best recommended distributor.
-    """
-    from app.services.distributor import DistributorService
-    
-    service = DistributorService(session)
-    low_stock_items = service.check_low_stock_items()
-    
-    result = []
-    for item in low_stock_items:
-        best_distributor = service.suggest_best_distributor(item["sku"])
-        result.append({
-            "sku": item["sku"],
-            "name": item.get("name"),
-            "current_stock": item["stock"],
-            "low_threshold": item["threshold"],
-            "gap": item["threshold"] - item["stock"],
-            "best_distributor": {
-                "id": best_distributor.id,
-                "name": best_distributor.name,
-                "lead_time_days": best_distributor.lead_time_days,
-                "reliability_score": best_distributor.reliability_score,
-            } if best_distributor else None,
-        })
-    
     return result
 
 
@@ -1184,10 +1173,6 @@ def create_restock_order(
     
     if not order:
         raise HTTPException(status_code=400, detail="Could not create restock order")
-    
-    audit_svc.log(session, "create_restock_order",
-                  input_summary=f"distributor={distributor_id} items={len(items)}",
-                  output_summary=f"order_id={order.id} status=draft")
     
     return {
         "id": order.id,
@@ -1254,10 +1239,6 @@ def approve_restock_order(
     if not order:
         raise HTTPException(status_code=404, detail="Restock order not found")
     
-    audit_svc.log(session, "approve_restock",
-                  input_summary=f"order_id={order_id}",
-                  output_summary=f"status={order.status}")
-    
     return {"id": order.id, "status": order.status}
 
 
@@ -1277,10 +1258,6 @@ def send_restock_order(
     
     if not order:
         raise HTTPException(status_code=404, detail="Restock order not found")
-    
-    audit_svc.log(session, "send_restock",
-                  input_summary=f"order_id={order_id}",
-                  output_summary=f"status={order.status}")
     
     return {"id": order.id, "status": order.status}
 
@@ -1306,10 +1283,6 @@ def receive_restock_order(
     if not order:
         raise HTTPException(status_code=404, detail="Restock order not found")
     
-    audit_svc.log(session, "receive_restock",
-                  input_summary=f"order_id={order_id}",
-                  output_summary=f"status={order.status}")
-    
     return {
         "id": order.id,
         "status": order.status,
@@ -1331,10 +1304,6 @@ def cancel_restock_order(
     
     if not order:
         raise HTTPException(status_code=404, detail="Restock order not found")
-    
-    audit_svc.log(session, "cancel_restock",
-                  input_summary=f"order_id={order_id} reason={reason}",
-                  output_summary=f"status={order.status}")
     
     return {"id": order.id, "status": order.status}
 

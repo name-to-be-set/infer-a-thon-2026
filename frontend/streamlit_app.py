@@ -671,6 +671,42 @@ elif page == "📦 Stock Manager":
                 st.plotly_chart(fig, use_container_width=True)
 
     with tab_restock:
+        st.subheader("⚠️ Low Stock → Draft Supplier Order")
+        low_items = cached_get(
+            "/stock/low-stock", {}, cache_key=st.session_state["cache_key"]
+        ) or []
+        if not low_items:
+            st.success("No SKUs below threshold.")
+        else:
+            for low in low_items:
+                best = low.get("best_distributor") or {}
+                st.markdown(
+                    f"**{low.get('sku')} — {low.get('name') or ''}** "
+                    f"stock {low.get('current_stock')} / threshold "
+                    f"{low.get('low_threshold')} (short {low.get('gap')}). "
+                    f"Recommended: {best.get('name') or 'no supplier mapped'} "
+                    f"(reliability {best.get('reliability_score', '-')}, "
+                    f"lead {best.get('lead_time_days', '-')} days)"
+                )
+                if best.get("id") and st.button(
+                    f"📝 Draft restock order for {low.get('sku')}",
+                    key=f"draft_restock_{low.get('sku')}",
+                ):
+                    qty = max(int(low.get("gap") or 0) * 2, int(low.get("low_threshold") or 1))
+                    resp, ok = api_post(
+                        "/restock-orders",
+                        params={"distributor_id": best["id"]},
+                        json_data=[{"sku": low["sku"], "qty": qty}],
+                    )
+                    if ok:
+                        st.success(
+                            f"Drafted restock order #{resp.get('id')} for {qty} units."
+                        )
+                        bust_cache()
+                    else:
+                        st.error(str(resp.get("detail", resp)))
+
+        st.divider()
         st.subheader("Add Restock")
         stock_data_r = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         sku_options = [f"{s['sku']} — {s['name']}" for s in stock_data_r]
