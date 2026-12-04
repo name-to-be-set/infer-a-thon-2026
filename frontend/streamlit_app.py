@@ -32,6 +32,310 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# ── Custom theme: Order Desk (dark workspace + styled sidebar) ────────────────
+st.markdown(
+    """
+<style>
+/* ── Base / hide Streamlit chrome ────────────────────────────────────────── */
+#MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
+.stApp {
+  background: #0B0C0B !important;
+  color: #E7E9EA !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* Top app bar (breadcrumb + simulation mode) */
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 4px 0;
+  margin-bottom: 6px;
+}
+.app-breadcrumb {
+  font-size: 13px; color: #9CA3AF; display: flex; align-items: center; gap: 6px;
+}
+.app-breadcrumb b {color: #E7E9EA; font-weight: 500;}
+.sim-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; background: #FFF7E8; border-radius: 6px;
+  font-size: 11px; font-weight: 500; color: #986112;
+}
+.sim-badge .dot {
+  width: 8px; height: 12px; background: #B87518; border-radius: 2px;
+}
+
+/* ── Sidebar (Image 2) ────────────────────────────────────────────────────── */
+section[data-testid="stSidebar"] {
+  background: #F7F8F9 !important;
+  border-right: 1px solid #E5E7EB !important;
+}
+section[data-testid="stSidebar"] > div {padding-top: 1rem !important;}
+section[data-testid="stSidebar"] .stSidebarContent {padding-top: 0 !important;}
+
+/* Sidebar brand */
+.sd-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px 4px 16px;
+}
+.sd-brand .logo {
+  width: 36px; height: 36px; background: #0E7D63; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #fff;
+}
+.sd-brand .name b {display: block; font-size: 18px; color: #111827; font-weight: 700; letter-spacing: -0.5px;}
+.sd-brand .name span {display: block; font-size: 11px; color: #6B7280;}
+
+/* Workspace dropdown */
+.sd-workspace {
+  background: #F3F4F6; border: 1px solid #E5E7EB; border-radius: 8px;
+  padding: 8px 12px; margin: 8px 16px 0 16px; font-size: 13px; color: #374151;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sd-workspace .tag {font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em;}
+
+/* Section label */
+.sd-section {
+  font-size: 11px; font-weight: 600; color: #9CA3AF; text-transform: uppercase;
+  letter-spacing: 0.08em; margin: 20px 16px 8px 16px;
+}
+
+/* Nav items */
+.sd-nav {margin: 0 16px;}
+.sd-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #4B5563;
+  text-decoration: none; margin-bottom: 4px; cursor: pointer;
+}
+.sd-item:hover {background: #E5E7EB; color: #111827;}
+.sd-item.active {
+  background: #D1FAE5; color: #065F46; font-weight: 600;
+}
+.sd-item .icon {width: 20px; text-align: center;}
+
+/* Workspace status card */
+.sd-status {
+  margin: 24px 16px 16px 16px; padding: 16px; background: #F0FDF4;
+  border: 1px solid #BBF7D0; border-radius: 10px;
+}
+.sd-status .tag {
+  font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 10px;
+}
+.sd-status .nums {display: flex; gap: 32px; margin-bottom: 8px;}
+.sd-status .num {text-align: center;}
+.sd-status .num .big {font-size: 26px; font-weight: 700; color: #111827;}
+.sd-status .num .lbl {font-size: 12px; color: #6B7280; margin-top: 2px;}
+.sd-status .stock {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; color: #065F46; font-weight: 600;
+}
+.sd-status .stock .dot {width: 7px; height: 7px; background: #059669; border-radius: 50%;}
+
+/* Force Streamlit radio to look like our nav (hide default) */
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"],
+section[data-testid="stSidebar"] .stRadio,
+section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
+
+/* ── Main content layout ─────────────────────────────────────────────────── */
+.main-wrap {max-width: 1200px; margin: 0 auto; padding: 0 16px 24px 16px;}
+.block-container {padding-top: 1rem !important; max-width: 1200px !important;}
+
+/* Page heading */
+.page-head {margin: 16px 0 24px 0;}
+.page-head h1 {
+  font-size: 28px; font-weight: 600; color: #111827; margin: 0 0 6px 0; letter-spacing: -0.5px;
+}
+.page-head p {font-size: 13px; color: #6B7280; margin: 0;}
+.how-it-works {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border: 1px solid #DFE4E9; border-radius: 8px;
+  background: #fff; color: #374151; font-size: 12px; font-weight: 500;
+  text-decoration: none; margin-top: 10px;
+}
+
+/* Metric cards */
+.metrics {display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;}
+.metric {
+  background: #FFFFFF; border: 1px solid #E5E9ED; border-radius: 10px;
+  padding: 16px 18px; display: flex; gap: 12px; align-items: center;
+}
+.metric .icon {
+  width: 38px; height: 38px; border-radius: 10px; background: #F0F6F3;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: #378B75; font-size: 16px;
+}
+.metric .detail {flex: 1; min-width: 0;}
+.metric .label {font-size: 11px; font-weight: 500; color: #78838F; margin: 0 0 3px 0;}
+.metric .value {font-size: 25px; font-weight: 600; color: #203D34; margin: 0 0 2px 0; line-height: 1;}
+.metric .sub {font-size: 10px; color: #8A949D; margin: 0;}
+
+/* Grid of content cards */
+.content-grid {display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 20px; margin-bottom: 24px;}
+@media (max-width: 900px) {.content-grid {grid-template-columns: 1fr;}}
+
+.card {
+  background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px;
+  padding: 22px; display: flex; flex-direction: column; gap: 18px;
+}
+.card-half {height: 100%;}
+.card-head {display: flex; align-items: center; justify-content: space-between; gap: 8px;}
+.card-head .title-group h3 {
+  font-size: 16px; font-weight: 600; color: #20392F; margin: 0 0 3px 0;
+}
+.card-head .title-group p {font-size: 11px; color: #81909A; margin: 0;}
+.badge {
+  font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 5px;
+  color: #95651B; background: #FFF6E5;
+}
+.badge.wait {background: #F2F4F7; color: #7C8793;}
+
+/* Form controls */
+.input-wrap {display: flex; flex-direction: column; gap: 7px;}
+.input-wrap label {font-size: 12px; font-weight: 500; color: #3C4C59; margin: 0;}
+.stTextInput > div > div > input,
+.stTextArea > div > div > textarea {
+  background: #FFFFFF !important; border: 1px solid #DCE2E7 !important;
+  border-radius: 7px !important; padding: 0 12px !important;
+  height: 42px !important; font-size: 12px !important; color: #8B95A1 !important;
+}
+.stTextArea > div > div > textarea {height: 86px !important; padding: 12px 12px 0 12px !important; resize: none !important;}
+
+/* Voice / attach row */
+.controls-row {display: flex; gap: 10px; align-items: center;}
+.ctrl-btn {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  background: #FFFFFF; border: 1px solid #DDE3E8; border-radius: 7px;
+  font-size: 12px; font-weight: 500; color: #3B4A59; cursor: pointer;
+  width: 129px;
+}
+.ctrl-btn.primary {
+  background: #137D69; border: none; color: #FFFFFF; width: 137px;
+}
+.ctrl-btn.primary:hover {background: #0E6B58;}
+
+/* Send actions row */
+.send-actions {display: flex; align-items: center; gap: 12px;}
+.send-actions .muted {
+  font-size: 10px; color: #8C969F; flex: 1;
+}
+
+/* Demo section */
+.demo {background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px; padding: 22px; margin-bottom: 24px;}
+.demo-head {display: flex; align-items: center; gap: 8px; margin-bottom: 12px;}
+.demo-head h4 {font-size: 13px; font-weight: 600; color: #34473F; margin: 0;}
+.demo-head p {font-size: 11px; color: #84908F; margin: 0; margin-left: 6px;}
+.demo-options {display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;}
+.demo-opt {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE3E8;
+  border-radius: 7px; font-size: 12px; font-weight: 500; color: #3B4A59;
+  cursor: pointer;
+}
+.demo-opt:hover {border-color: #137D69; color: #137D69;}
+.demo-opt .arr {font-size: 13px; color: #7D8D88;}
+.demo-note {
+  display: flex; align-items: center; gap: 8px; font-size: 10px; color: #7D8D88; margin-top: 4px;
+}
+.demo-note .info {color: #82918C;}
+
+/* Pipeline empty state */
+.pipe-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 25px 24px; background: #F7FAF8; border-radius: 10px; text-align: center;
+}
+.pipe-empty .sym {
+  width: 44px; height: 44px; background: #E8F2EC; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; color: #31866C; font-size: 18px;
+}
+.pipe-empty h4 {font-size: 15px; font-weight: 600; color: #385247; margin: 0;}
+.pipe-empty p {font-size: 11px; color: #7B8E84; margin: 0; line-height: 1.55;}
+
+/* Pipeline stages */
+.stages {display: flex; flex-direction: column; gap: 17px;}
+.stage {display: flex; align-items: center; gap: 12px;}
+.stage .num {
+  width: 30px; height: 30px; border-radius: 8px; background: #F4F6F7;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 500; color: #89969C; flex-shrink: 0;
+}
+.stage .info {flex: 1;}
+.stage .t {font-size: 12px; font-weight: 500; color: #576C61; margin: 0 0 1px 0;}
+.stage .d {font-size: 10px; color: #89988F; margin: 0;}
+.pipe-hint {font-size: 10px; color: #8B9891; margin-top: 20px;}
+
+/* Payment simulator */
+.pay-head {display: flex; align-items: center; gap: 10px; margin-bottom: 4px;}
+.pay-head h3 {font-size: 16px; font-weight: 600; color: #20392F; margin: 0;}
+.pay-head p {font-size: 11px; color: #81909A; margin: 0; margin-left: 6px;}
+.pay-badge {
+  font-size: 9px; font-weight: 600; padding: 4px 9px; border-radius: 5px;
+  color: #95651B; background: #FFF6E5; margin-left: auto;
+}
+.pay-fields {display: flex; gap: 28px; margin-top: 8px;}
+.pay-col {flex: 1; display: flex; flex-direction: column; gap: 14px;}
+.pay-row {display: flex; gap: 14px; align-items: flex-start;}
+.pay-half {flex: 1;}
+.pay-screenshot {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: #FAFBFC; border: 1px solid #DDE3E8; border-radius: 7px;
+}
+.pay-actions {display: flex; gap: 10px; margin-top: 4px;}
+.pay-notice {
+  background: #FAF8F1; border-radius: 10px; padding: 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.pay-notice .head {display: flex; align-items: center; gap: 8px;}
+.pay-notice .head h4 {font-size: 13px; font-weight: 600; color: #71582B; margin: 0;}
+.pay-notice p {font-size: 11px; color: #8A7958; margin: 0; line-height: 1.55;}
+.pay-gateway {
+  display: flex; justify-content: center; align-items: center; gap: 7px;
+  padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE3E8;
+  border-radius: 7px; font-size: 12px; font-weight: 500; color: #3B4A59;
+  width: 308px; cursor: pointer;
+}
+.pay-gateway:hover {border-color: #137D69; color: #137D69;}
+
+/* Recent orders */
+.recent {background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px; padding: 22px;}
+.recent-head {display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px;}
+.recent-head .left h3 {font-size: 16px; font-weight: 600; color: #20392F; margin: 0;}
+.recent-head .left p {font-size: 11px; color: #81909A; margin: 0;}
+.track-btn {
+  display: flex; align-items: center; gap: 7px; padding: 10px 14px;
+  background: #FFFFFF; border: 1px solid #DDE3E8; border-radius: 7px;
+  font-size: 12px; font-weight: 500; color: #3B4A59; cursor: pointer;
+}
+.track-btn:hover {border-color: #137D69; color: #137D69;}
+.table-head {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+  padding: 10px 14px; background: #F7F9FA; border-radius: 5px;
+  font-size: 9px; font-weight: 600; color: #8A959F; text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.empty-table {
+  display: flex; justify-content: center; align-items: center; gap: 10px;
+  padding: 24px 0 10px 0; font-size: 12px; color: #89978E;
+}
+
+/* Page footer */
+.page-foot {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  font-size: 10px; color: #96A29B; margin-top: 24px;
+}
+
+/* Override Streamlit button styling to match green accent */
+.stButton > button {
+  background: #137D69 !important; color: #FFFFFF !important;
+  border: none !important; border-radius: 7px !important;
+  padding: 10px 14px !important; font-size: 12px !important; font-weight: 500 !important;
+  width: auto !important;
+}
+.stButton > button:hover {background: #0E6B58 !important;}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
 # ── Status badge styling ──────────────────────────────────────────────────────
 STATUS_COLORS = {
     "received":          "#808080",
@@ -122,27 +426,72 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
 
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
-with st.sidebar:
-    st.image("https://img.icons8.com/color/96/shop.png", width=60)
-    st.title("Order Desk")
-    st.caption("WhatsApp Agent Dashboard")
-    st.divider()
+# Track current page in session state
+if "page" not in st.session_state:
+    st.session_state["page"] = "📥 Inbox / Simulator"
 
-    page = st.radio(
-        "Navigate",
-        [
-            "📥 Inbox / Simulator",
-            "📋 Order Tracker",
-            "📊 Daily Summary",
-            "📒 Khata Ledger",
-            "✅ Approval Queue",
-            "📦 Stock Manager",
-            "💰 Payments & Dues",
-            "📜 Audit Log",
-            "⚙️ Config & Metrics",
-        ],
-        label_visibility="collapsed",
+def _nav(label: str):
+    if st.button(label, key=f"nav_{label}", use_container_width=True):
+        st.session_state["page"] = label
+        st.rerun()
+
+with st.sidebar:
+    # ── Brand (Image 2) ──
+    st.markdown(
+        """
+        <div class="sd-brand">
+          <div class="logo">📦</div>
+          <div class="name"><b>Order Desk</b><span>WHATSAPP OPERATIONS</span></div>
+        </div>
+        <div class="sd-workspace">
+          <div><div class="tag">Your workspace</div><div><b>Shop operations</b></div></div>
+          <span class="tag">▾</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
+
+    st.markdown('<div class="sd-section">WORKSPACE</div>', unsafe_allow_html=True)
+
+    NAV = [
+        ("📥 Inbox / Simulator", "Inbox / Simulator"),
+        ("📋 Order Tracker", "Order Tracker"),
+        ("📊 Daily Summary", "Daily Summary"),
+        ("📒 Khata Ledger", "Khata Ledger"),
+        ("✅ Approval Queue", "Approval Queue"),
+        ("📦 Stock Manager", "Stock Manager"),
+        ("💰 Payments & Dues", "Payments & Dues"),
+        ("📜 Audit Log", "Audit Log"),
+        ("⚙️ Config & Metrics", "Config & Metrics"),
+    ]
+    for label, _key in NAV:
+        active = st.session_state["page"] == label
+        btn_label = f"{'● ' if active else ''}{label}"
+        if st.button(btn_label, key=f"nav_{_key}", use_container_width=True):
+            st.session_state["page"] = label
+            st.rerun()
+        # inject active styling via a tiny inline mark after the button
+        if active:
+            st.markdown(
+                f"<style>div[data-testid='stButton'] > button[key='nav_{_key}'] "
+                "{background:#D1FAE5 !important; color:#065F46 !important; font-weight:600 !important;}</style>",
+                unsafe_allow_html=True,
+            )
+
+    st.markdown(
+        """
+        <div class="sd-status">
+          <div class="tag">WORKSPACE STATUS</div>
+          <div class="nums">
+            <div class="num"><div class="big" id="sd-orders">0</div><div class="lbl">Orders</div></div>
+            <div class="num"><div class="big" id="sd-pending">0</div><div class="lbl">Pending</div></div>
+          </div>
+          <div class="stock"><span class="dot"></span> Stock OK</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.divider()
 
     # Quick stats (cached, fast fail)
@@ -154,9 +503,12 @@ with st.sidebar:
     pending_approvals = cached_get("/approvals", cache_key=st.session_state["cache_key"]) or []
     stock_data = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
 
-    col1, col2 = st.columns(2)
-    col1.metric("Orders", len(orders))
-    col2.metric("⏳ Pending", len(pending_approvals))
+    # Update sidebar status numbers via DOM (best-effort)
+    st.markdown(
+        f"<script>document.getElementById('sd-orders').textContent = {len(orders)};"
+        f"document.getElementById('sd-pending').textContent = {len(pending_approvals)};</script>",
+        unsafe_allow_html=True,
+    )
 
     low_stock = [s for s in stock_data if s.get("status") in ("low", "critical")]
     if low_stock:
@@ -168,12 +520,59 @@ with st.sidebar:
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 1: INBOX / SIMULATOR
 # ══════════════════════════════════════════════════════════════════════════════
-if page == "📥 Inbox / Simulator":
-    st.header("📥 Inbox / Simulator")
-    st.caption("Send a message as a buyer and watch the pipeline process it in real time.")
+if st.session_state["page"] == "📥 Inbox / Simulator":
+    # ── Topbar + page head (Image 1) ──
+    st.markdown(
+        """
+        <div class="app-topbar">
+          <div class="app-breadcrumb">Workspace <span>/</span> <b>Inbox / Simulator</b></div>
+          <div class="sim-badge"><span class="dot"></span>Simulation mode</div>
+        </div>
+        <div class="page-head">
+          <h1>Inbox / Simulator</h1>
+          <p>Test a buyer message. Follow every step from conversation to order.</p>
+          <a class="how-it-works" href="#">How it works <span>↗</span></a>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    col_chat, col_pipeline = st.columns([1, 1])
+    # ── Metric cards ──
+    st.markdown('<div class="metrics">', unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3)
+    with m1:
+        st.markdown(
+            '<div class="metric"><div class="icon">📋</div>'
+            '<div class="detail"><div class="label">Total orders</div>'
+            f'<div class="value">{len(orders)}</div>'
+            '<div class="sub">No orders created yet</div></div></div>',
+            unsafe_allow_html=True,
+        )
+    with m2:
+        st.markdown(
+            '<div class="metric"><div class="icon">⏳</div>'
+            '<div class="detail"><div class="label">Pending orders</div>'
+            f'<div class="value">{len(pending_approvals)}</div>'
+            '<div class="sub">Nothing awaiting action</div></div></div>',
+            unsafe_allow_html=True,
+        )
+    with m3:
+        inv_ok = not low_stock
+        st.markdown(
+            '<div class="metric"><div class="icon">📦</div>'
+            '<div class="detail"><div class="label">Inventory status</div>'
+            f'<div class="value" style="color:{"#137A62" if inv_ok else "#D0021B"}">'
+            f'{"Stock OK" if inv_ok else "Low Stock"}</div>'
+            '<div class="sub">Ready to receive orders</div></div></div>',
+            unsafe_allow_html=True,
+        )
+    st.markdown('</div>', unsafe_allow_html=True)
 
+    # ── Two-column content grid ──
+    st.markdown('<div class="content-grid">', unsafe_allow_html=True)
+
+    # Left card: Send a message
+    st.markdown('<div class="card card-half">', unsafe_allow_html=True)
     with col_chat:
         st.subheader("Send a Message")
         with st.form("send_msg"):
@@ -343,6 +742,9 @@ if page == "📥 Inbox / Simulator":
             for a in alerts[:3]:
                 st.warning(str(a.get("error_message") or a.get("output_summary")))
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close left card
+
+    st.markdown('<div class="card card-half">', unsafe_allow_html=True)  # right card
     with col_pipeline:
         @st.fragment(run_every=1)
         def render_pipeline():
@@ -426,7 +828,11 @@ if page == "📥 Inbox / Simulator":
 
         render_pipeline()
 
-    # Recent messages table
+    st.markdown('</div>', unsafe_allow_html=True)  # close right card
+    st.markdown('</div>', unsafe_allow_html=True)  # close content-grid
+
+    # ── Recent orders (full width card) ──
+    st.markdown('<div class="card">', unsafe_allow_html=True)
     st.divider()
     st.subheader("Recent Orders")
     if orders:
@@ -440,7 +846,7 @@ if page == "📥 Inbox / Simulator":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 2: ORDER TRACKER
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "📋 Order Tracker":
+elif st.session_state["page"] == "📋 Order Tracker":
     st.header("📋 Order Tracker")
 
     # Filters
@@ -586,7 +992,7 @@ elif page == "📋 Order Tracker":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 3: APPROVAL QUEUE
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "✅ Approval Queue":
+elif st.session_state["page"] == "✅ Approval Queue":
     st.header("✅ Approval Queue")
     st.caption("Every order that commits money waits here for your decision.")
 
@@ -724,7 +1130,7 @@ elif page == "✅ Approval Queue":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 4: STOCK MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "📦 Stock Manager":
+elif st.session_state["page"] == "📦 Stock Manager":
     st.header("📦 Stock Manager")
 
     tab_live, tab_restock, tab_history = st.tabs(["📊 Live Stock", "➕ Add Restock", "📜 History"])
@@ -884,7 +1290,7 @@ elif page == "📦 Stock Manager":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 5: PAYMENTS & DUES
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "💰 Payments & Dues":
+elif st.session_state["page"] == "💰 Payments & Dues":
     st.header("💰 Payments & Dues — Customer Ledger")
 
     customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
@@ -1041,7 +1447,7 @@ elif page == "💰 Payments & Dues":
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 5.5: DAILY SUMMARY
-elif page == "📊 Daily Summary":
+elif st.session_state["page"] == "📊 Daily Summary":
     st.header("📊 Daily Summary")
     st.caption("Today's business snapshot — orders, money received, khata outstanding, low stock.")
 
@@ -1080,7 +1486,7 @@ elif page == "📊 Daily Summary":
 
 # PAGE 5.6: KHATA LEDGER
 # ═══════════════════════════════════════════════════════════════════════════════
-elif page == "📒 Khata Ledger":
+elif st.session_state["page"] == "📒 Khata Ledger":
     st.header("📒 Khata Ledger — Customer Balances & History")
     st.caption("Per-customer balance, payment history, overdue days, and due dates.")
 
@@ -1184,7 +1590,7 @@ elif page == "📒 Khata Ledger":
 
 # PAGE 6: AUDIT LOG
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "📜 Audit Log":
+elif st.session_state["page"] == "📜 Audit Log":
     st.header("📜 Audit Log")
     st.caption("Every pipeline step, every AI call, every approval — permanently recorded.")
 
@@ -1232,7 +1638,7 @@ elif page == "📜 Audit Log":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 7: CONFIG & METRICS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "⚙️ Config & Metrics":
+elif st.session_state["page"] == "⚙️ Config & Metrics":
     st.header("⚙️ Config & Metrics")
 
     config = cached_get("/config", cache_key=st.session_state["cache_key"])
