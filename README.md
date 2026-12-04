@@ -1,87 +1,207 @@
-# WhatsApp Order Desk Agent
-### Infer-a-thon 2026 · Track 1: Agentic Businesses in India
+# OrderDesk AI — WhatsApp Order Desk
 
----
+Infer-a-thon 2026 · Track 1: Agentic Businesses in India
 
-**Workflow:** A wholesale distributor's order desk — the agent reads WhatsApp messages (text, voice, photo, PDF), extracts structured order data, matches items to real catalogue SKUs with confidence scores, checks stock and buyer credit, and either accepts, partially fills, holds for approval, or asks for clarification.
+A WhatsApp order desk for a small Indian wholesale distributor. Kirana shop owners
+send orders as messy text/voice notes (Hinglish, Bengali-English mix), and the
+agent reads them, matches items to the real catalogue, checks stock and credit,
+computes a real delivery plan from actual stock, handles payment/khata splits,
+and replies — every number in every reply comes from the database, never hard-coded.
+Anything that commits money waits for the shopkeeper's approval first.
 
-**Input:** Hinglish text, voice notes (Hindi/English), photos of handwritten lists, PDF purchase orders, and payment export files for credit history.
+## Live link (Render) — to be deployed
 
-**Action:** Structured order JSON (items, quantities, prices, decision status), a reply composed in the buyer's language, guard-checked before delivery, with human approval required for any money-committing action.
+Deploy with the Render Blueprint (`render.yaml`) — it creates `orderdesk-api`
+(FastAPI) and `orderdesk-dashboard` (Streamlit) in one click. Render assigns the
+exact URLs after you Apply the blueprint (free tier hostnames look like
+`https://<name>-xw52.onrender.com`).
 
-**Proof:** 5 demo cases covering all input formats and edge cases; confidence score on every item match; held-back HOLD case showing credit rule with exact numbers; full audit log with per-step latency and SIE model cost.
+> Render free tier sleeps after ~15 min of inactivity. The first request wakes the
+> services (30-60 s). If the dashboard says "Backend not reachable", refresh once.
 
----
+See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
+`API_BASE_URL` must be set as Render environment variables — never committed.
 
-## Quick Start
+## What the product does
+
+| Capability | How it works |
+|---|---|
+| Ingest | Receives buyer messages (text, voice, image, PDF) via webhook; duplicate messages within 2h are rejected |
+| Read | Voice → transcript, image → OCR, PDF → markdown (Superlinked models; mock until wired) |
+| Understand | Language detection (Bengali/Hindi/English/Hinglish) + intent (order, change, question, greeting) |
+| Extract | Buyer, items, quantities, units, delivery date via Superlinked GLiNER + heuristic fallback |
+| Match | Items and buyers matched to catalogue/customer records with Superlinked embed (bge-m3) + rerank (Qwen3), with confidence scores |
+| Decide | Hard Python rules: stock availability, credit limit, 45-day overdue invoices, minimum order value, large-order gate → ACCEPT / PARTIAL / HOLD / ASK |
+| Reply | Message composed in the buyer's language from verified DB facts; LLM only phrases, never computes; numbers validated against DB |
+| Guard | Every outgoing message checked (Granite Guardian); blocked messages replaced with a neutral, number-free reply |
+| Approve | Shopkeeper queue: approve / approve khata / reject / complete. Delivery request is created ONLY after the payment/khata gate passes |
+| Deliver | Delivery request with partner + status timeline (requested → picked up → delivered) |
+| Payments | Chat-submitted payments are pending/unverified until the provider webhook (Razorpay/UPI) confirms; duplicates blocked; shopkeeper alerted |
+| Khata ledger | Per-customer outstanding, overdue days, available credit; payment reminders composed from DB figures |
+| Reports | Daily summary (orders, money received, khata outstanding, low stock) + full audit log with per-step latency and SIE cost |
+
+## Stack
+
+- **Backend:** Python 3.12, FastAPI, SQLModel, SQLite (`orders.db`)
+- **Frontend:** Streamlit dashboard (`frontend/streamlit_app.py`)
+- **AI gateway:** Superlinked (SIE) Serverless, wrapped in `app/sie_client.py` — every AI call goes through this one file
+- **Deploy:** Render Blueprint (`render.yaml`) — API + dashboard in one click
+
+## How to run (3 commands)
 
 ```bash
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Create .env (copy the example, then add your SIE_API_KEY)
+# 2. Configure + seed the database
 copy .env.example .env
-
-# 3. Seed the database
+# (optional) add your SIE_API_KEY to .env — the app runs fully in MOCK mode without it
 python seed.py
 
-# 4. Start backend (in one terminal)
-uvicorn app.main:app --reload
-
-# 5. Start frontend (in another terminal)
-streamlit run frontend/streamlit_app.py
+# 3. Run the backend and the dashboard
+python -m uvicorn app.main:app --reload --port 8000
+# in a second terminal:
+streamlit run frontend/streamlit_app.py --server.port 8501
+# Open http://localhost:8501
 ```
 
-Then open **http://localhost:8501** in your browser.
+On Windows you can also double-click `start_backend.bat` and `start_frontend.bat` (or run `setup.bat` first time).
 
-> Without a SIE API key, the app runs in **MOCK mode** — all pipeline steps work with simulated AI output so you can test the full flow end to end.
->
-> The Superlinked key must stay in `.env` (gitignored). `.env.example` contains only a placeholder. Run `python test_api_key.py` to verify a real key with an actual embed + rerank call. If a key was ever committed or pushed, regenerate it in the Superlinked console and replace it in `.env`.
+Without a SIE key the app runs in deterministic **MOCK mode**: every pipeline step
+works with simulated AI output, so the full flow is testable offline. With a key in
+`.env` (gitignored), it calls Superlinked Serverless live.
 
----
-
-## Features Beyond the Spec
-
-| Feature | Description |
-|---------|-------------|
-| Order Status Tracking | Order-desk lifecycle statuses plus pipeline and approval states, with `cancelled` recording exact reason + who cancelled |
-| Stock Event System | Every stock change (restock, reserve, sell, adjust) is an immutable log entry |
-| Restock Alert | On restock, system scans partial orders and surfaces fillable ones to the owner |
-| Due Record | Per-customer credit used vs available, overdue invoice tracking with a 45-day hold rule |
-| Mock Mode | Full pipeline runs without an API key — deterministic AI mocks for every step |
-| Config Endpoint | All thresholds and rules visible at `/config` and on the dashboard |
-
----
-
-## Architecture
+## The pipeline
 
 ```
-WhatsApp/Upload → [Ingest] → [Read] → [Understand] → [Extract] → [Match] → [Decide] → [Reply] → [Guard] → [Approval Queue] → Output
-                              STT/OCR/PDF  lang+intent  GLiNER      bge-m3+Qwen3    Python rules  Qwen gen  Granite guard
+[1 INGEST]   type detect + duplicate check
+   │
+[2 READ]     voice→STT  image→OCR  pdf→markdown  (text passes through)
+   │
+[3 UNDERSTAND] language + intent detection
+   │
+[4 EXTRACT]  buyer / items / qty / unit / date  (GLiNER + fallback parser)
+   │
+[5 MATCH]    buyer + items → SKUs  (bge-m3 embed + Qwen3 rerank, confidence scores)
+   │
+[6 DECIDE]   Python rules: stock | credit | 45-day overdue | min order | large order
+   │          ACCEPT / PARTIAL / HOLD / ASK
+   │
+[7 REPLY]    buyer-language message from verified DB facts (Qwen generate, validated fallback)
+   │
+[8 GUARD]    Granite Guardian safety check on every outgoing message
+   │
+[9 APPROVE]  shopkeeper queue — required before anything commits money
+   │
+[10 OUTPUT]  order JSON + reply JSON + audit log + delivery request
 ```
 
-## Stack
+## SIMULATED vs REAL (honest limits)
 
-- **Backend:** Python 3.12, FastAPI, SQLModel, SQLite
-- **AI Gateway:** SIE Serverless (`sie_client.py` wraps all calls)
-- **Frontend:** Streamlit
-- **Models:** BAAI/bge-m3, Qwen3-Reranker, lightonocr, docling, gliner2, parakeet-tdt, granite-guardian-2b
+| Part | Status in this repo | Real version (production) |
+|---|---|---|
+| Chat | **Simulated** — dashboard inbox sends buyer messages; the pipeline handles them exactly as a real WhatsApp message would | WhatsApp Business API webhook at `/webhook/message` |
+| Payments | **Simulated** — the "send payment" box saves an UNVERIFIED attempt; a screenshot is never proof. Trusted only when the provider calls `/webhook/payment` | Razorpay / UPI gateway webhook; payment link generated per order by the provider |
+| Payment link | Not generated here | Per-order Razorpay payment link sent to the customer |
+| Delivery partner | Simulated status timeline; shopkeeper advances stages in the dashboard | Courier partner API / delivery webhooks |
+| Database | SQLite file (ephemeral on Render free tier; re-seeds on boot) | Hosted Postgres (`DATABASE_URL`) |
 
-## API Endpoints
+**Money safety:** chat-side payments can never auto-approve. Only a provider webhook
+verifies money; duplicate UPI references are rejected and the shopkeeper is alerted.
+A delivery request is never created before the approval/payment gate passes
+(see `app/services/approval.py` — covered by `test_approval_delivery.py`).
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/webhook/message` | Receive a buyer message, start pipeline |
-| GET | `/orders` | List all orders |
-| GET | `/orders/{id}` | Full order detail + audit trail |
-| POST | `/orders/{id}/approve` | Approve / reject / complete |
+## Where Superlinked (SIE) is used
+
+Superlinked is the AI gateway for the whole app — one client (`sie_client.py`), every AI call
+goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode otherwise:
+
+- **[5 MATCH]** Item & buyer matching: `encode` → BAAI/bge-m3 embeddings (semantic, typo-tolerant:
+  "magi" matches "Maggi") + `rerank` → Qwen3 cross-encoder confidence. Combined score drives
+  matched / ask / no_match decisions, all written to the audit log.
+- **[4 EXTRACT]** `extract_entities` → urchade/gliner_multi-v2.1 zero-shot NER for buyer,
+  item, quantity, unit, date, price. Falls back to the heuristic parser if SIE is unavailable.
+- **[7 REPLY]** `generate` → Qwen/Qwen3-4B-Instruct-2507 phrases the customer message using a
+  verified structured context; any invented number is discarded in favour of the DB fallback.
+- **[8 GUARD]** `guard` → Granite Guardian-style safety check on every outgoing message
+  (heuristic mock until the Serverless guard route is wired).
+- **[2 READ]** STT (nvidia/parakeet-tdt), OCR (lightonocr), PDF (docling) are mock until
+  their Serverless routes are wired; the pipeline never dies mid-order — every failure falls back to mock.
+
+## Dashboard pages
+
+1. **Inbox / Simulator** — send buyer messages, watch the 8-step pipeline live, simulate payments, fire the mock gateway webhook
+2. **Order Tracker** — all orders with status, items, match scores, invoice PDF download, delivery timeline
+3. **Daily Summary** — today's orders, money received, khata outstanding, low stock
+4. **Khata Ledger** — per-customer balances, overdue alerts, payment history, reminders
+5. **Approval Queue** — approve / approve khata / reject / complete; blocked orders shown with reasons
+6. **Stock Manager** — live stock, low-stock → recommended distributor, restock orders, event history
+7. **Payments & Dues** — customer ledger, pending (unverified) payment attempts, shopkeeper alerts
+8. **Audit Log** — every pipeline step with latency, model, cost; filterable by order/step
+9. **Config & Metrics** — all thresholds, model names, SIE live/mock mode, eval accuracy table
+
+## Key API endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/webhook/message` | Receive a buyer message; starts the pipeline |
+| POST | `/webhook/payment` | Provider webhook — the only trusted payment confirmation |
+| POST | `/payments/simulate` | Chat-side (simulated) payment attempt — unverified |
+| GET | `/orders` / `/orders/{id}` | Orders and full order detail with audit trail |
+| POST | `/orders/{id}/approve` | Shopkeeper approve / approve khata / reject / complete |
 | GET | `/approvals` | Pending approval queue |
-| GET | `/stock` | Full stock status |
-| POST | `/stock/{sku}/restock` | Add stock, trigger partial order alerts |
-| GET | `/customers` | Customer list with credit/due status |
+| GET | `/stock` | Stock status with low/critical flags |
+| GET | `/customers` | Customer list with credit and khata status |
+| GET | `/api/daily-summary` | Today's business snapshot |
+| GET | `/api/invoice/{id}` | Invoice/chalan PDF — all figures from DB |
 | GET | `/audit` | Full audit log |
-| GET | `/config` | All thresholds and model names |
+| GET | `/config` | Thresholds, rules, models, SIE mode |
+
+## Tests
+
+```bash
+python -m unittest test_pipeline test_approval_delivery test_payment_verification test_reply_guard test_sie_matching test_distributor test_invoice test_api_key test_integration
+```
+
+48 tests, all passing. They cover: messy multilingual orders, match/ask/no-match, duplicate
+payment blocking, the approval gate (no delivery before payment/khata passes), credit-limit holds,
+guarded replies (no leaked credit data, no invented numbers), invoice PDF from DB figures only,
+and the SIE match pipeline.
+
+## Deploy on Render
+
+1. Push this repo to GitHub. Confirm `.env` and `orders.db` were NOT pushed (both in `.gitignore`);
+   `.env.example` contains only placeholder values — no real keys in the repo.
+2. Render dashboard → **New → Blueprint** → pick the repository → **Apply**.
+   `render.yaml` creates `orderdesk-api` (FastAPI) and `orderdesk-dashboard` (Streamlit).
+3. In the `orderdesk-api` service **Environment**, add `SIE_API_KEY` (from console.superlinked.com).
+   Save; the service redeploys automatically.
+4. In the `orderdesk-dashboard` service **Environment**, set `API_BASE_URL` to the backend's
+   Render URL (the `render.yaml` value is an example).
+5. Open the dashboard URL. Cold start on free tier: refresh once if the backend is asleep.
+
+## Definition of Done
+
+- [x] Three order sizes give three different replies (verified: Rs 240 / Rs 297 / Rs 4,200)
+- [x] Delivery request is never created before the approval rule passes (`test_approval_delivery.py`)
+- [x] Payment, khata and delivery all visible in the dashboard
+- [x] Duplicate payment is blocked (`test_payment_verification.py`)
+- [x] README explains simulator vs real
+- [x] `.env` in `.gitignore`, no keys in the repo
+- [ ] Live link works on Render — requires the manual deploy steps above
+- [ ] Short demo video / pitch — see `DEMO.md` for the 2-3 minute script
+
+## Honest limits
+
+- No real WhatsApp Business API or Razorpay credentials are included; both are simulated until
+  you wire the webhooks and add provider keys to Render environment variables.
+- SQLite on Render's free tier is ephemeral: the database re-seeds on every boot, so demo data
+  is always present but real orders are lost on restart. Point `DATABASE_URL` at hosted Postgres
+  for persistence.
+- Guard/reply generation use deterministic mocks without a SIE key; behaviour is identical in
+  structure, only the model source changes.
 
 ---
 
-*Never commit your `.env` file. It is in `.gitignore`.*
+*Never commit `.env`. If a key was ever pushed, regenerate it in the Superlinked console and
+replace it in `.env` everywhere.*

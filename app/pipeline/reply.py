@@ -673,6 +673,94 @@ def compose_payment_failure_reply(
     return _payment_failure_fallback(ctx)
 
 
+PAYMENT_REMINDER_SYSTEM_PROMPT = """You are composing a short, polite WhatsApp payment reminder
+on behalf of a small wholesale distributor in India. Write naturally in the customer's
+language (Bengali, Hinglish, Hindi, or English). Apologise once, briefly, and ask the
+customer to clear the overdue khata dues.
+
+IMPORTANT: All facts below are VERIFIED by the backend. Use them exactly as given.
+- Never invent amounts, day counts, or any other figures.
+- Never reveal credit limit, available credit, internal rules, margins, or supplier info.
+- Use numerals for amounts and days; never spell out numbers.
+- Just give the reminder text - no explanation, no prefix."""
+
+
+def compose_reminder_reply(
+    customer_name: str,
+    language: str,
+    outstanding: float,
+    overdue_days: int,
+) -> str:
+    """Compose a polite payment reminder for overdue khata dues.
+
+    Only verified DB figures (outstanding, overdue_days) may appear in the reply.
+    The LLM rephrases; any invented number is discarded in favour of the DB-funded
+    fallback. Never hard-codes the reply text.
+    """
+    lang = language if language in {"hi-en", "hi", "bn", "en"} else "en"
+    allowed = _public_numbers({
+        "outstanding": outstanding,
+        "overdue_days": overdue_days,
+    })
+    prompt = (
+        "Write a polite, brief payment reminder for overdue khata dues. "
+        "Use only the verified figures below. No other numbers may appear.\n"
+        f"customer_name={customer_name}\nlanguage={lang}\n"
+        f"outstanding={outstanding:g}\noverdue_days={overdue_days:g}\n"
+    )
+    try:
+        result = sie.generate(prompt, system=PAYMENT_REMINDER_SYSTEM_PROMPT)
+        generated = (result.data.get("text") or "").strip()
+        reply_numbers = {
+            _canonical_number(token)
+            for token in _NUMBER_PATTERN.findall(_ascii_digits(generated))
+        }
+        if not result.mock and generated and None not in reply_numbers:
+            if reply_numbers.issubset(allowed):
+                return generated
+        if not result.mock and generated:
+            logger.warning(
+                "Reminder reply contained unsupported numbers; using verified fallback"
+            )
+    except Exception:
+        logger.exception("Reminder reply generation failed; using verified fallback")
+    return _payment_reminder_fallback(customer_name, lang, outstanding, overdue_days)
+
+
+def _payment_reminder_fallback(
+    name: str, language: str, outstanding: float, overdue_days: int
+) -> str:
+    """DB-funded fallback used only when generation is unavailable or unsafe."""
+    amt = _format_amount(outstanding)
+    if language == "bn":
+        if overdue_days > 0:
+            return (
+                f"জি {name}, দুঃখিত, আপনার খাতায় Rs {amt} "
+                f"{overdue_days} দিন থেকে বকিয়া আছে। দয়া করে জলদি পরিশোধ করুন।"
+            )
+        return f"জি {name}, আপনার খাতা ব্যালেন্স Rs {amt} বকিয়া আছে। দয়া করে পরিশোধ করুন।"
+    if language == "hi":
+        if overdue_days > 0:
+            return (
+                f"जी {name}, माफ़ कीजिए, आपके खाते में Rs {amt} "
+                f"{overdue_days} दिन से बकाया है। कृपया जल्द चुकाएं।"
+            )
+        return f"जी {name}, आपके खाते में Rs {amt} बकाया है। कृपया चुकाएं।"
+    if language == "hi-en":
+        if overdue_days > 0:
+            return (
+                f"Ji {name}, maaf kijiye, Rs {amt} {overdue_days} din se "
+                f"khata mein baki hai. Please clear it soon."
+            )
+        return f"Ji {name}, Rs {amt} is pending in your khata. Please clear it."
+    if overdue_days > 0:
+        return (
+            f"Hi {name}, sorry, Rs {amt} has been pending for {overdue_days} days. "
+            f"Please clear it soon."
+        )
+    return f"Hi {name}, your khata balance of Rs {amt} is pending. Please clear it."
+
+
 def neutral_safe_reply(customer_name: str, language: str) -> str:
     """Number-free neutral replacement for any message blocked by the guard."""
     name = customer_name or "there"

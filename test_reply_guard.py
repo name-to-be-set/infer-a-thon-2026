@@ -286,6 +286,51 @@ class ReplyAndGuardTests(unittest.TestCase):
         self.assertNotIn("999", safe)
         self.assertIn("Ramesh Store", safe)
 
+    def test_reminder_uses_db_figures_and_rejects_invented_numbers(self):
+        with Session(self.engine) as session, patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(data={"text": ""}, mock=True),
+        ):
+            text = reply.compose_reminder_reply(
+                customer_name="Ramesh Store",
+                language="hi-en",
+                outstanding=100.0,
+                overdue_days=0,
+            )
+        self.assertIn("Ramesh Store", text)
+        self.assertIn("100", text)
+
+        # Bengali overdue reminder
+        with Session(self.engine) as session, patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(data={"text": ""}, mock=True),
+        ):
+            bn = reply.compose_reminder_reply(
+                customer_name="Ramesh Store",
+                language="bn",
+                outstanding=8500.0,
+                overdue_days=45,
+            )
+        self.assertIn("8,500", bn)
+        self.assertIn("45", bn)
+
+        # Invented numbers are discarded in favour of the verified fallback.
+        with Session(self.engine) as session, patch(
+            "app.pipeline.reply.sie.generate",
+            return_value=SimpleNamespace(
+                data={"text": "Please pay Rs 999 immediately."}, mock=False
+            ),
+        ):
+            safe = reply.compose_reminder_reply(
+                customer_name="Ramesh Store",
+                language="en",
+                outstanding=100.0,
+                overdue_days=5,
+            )
+        self.assertNotIn("999", safe)
+        self.assertIn("100", safe)
+        self.assertIn("5", safe)
+
     def test_failed_payment_webhook_sends_a_guarded_apology(self):
         with patch(
             "app.pipeline.reply.sie.generate",

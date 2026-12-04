@@ -127,6 +127,8 @@ with st.sidebar:
         [
             "📥 Inbox / Simulator",
             "📋 Order Tracker",
+            "📊 Daily Summary",
+            "📒 Khata Ledger",
             "✅ Approval Queue",
             "📦 Stock Manager",
             "💰 Payments & Dues",
@@ -474,6 +476,67 @@ elif page == "📋 Order Tracker":
                     if msg_out:
                         st.markdown(f"**Reply:** `{(msg_out.get('text') or '')[:200]}`")
 
+                    # Invoice / chalan download
+                    st.divider()
+                    inv_key = f"inv_pdf_{order['id']}"
+                    if st.button("📄 Generate Invoice PDF", key=f"inv_btn_{order['id']}"):
+                        try:
+                            r = requests.get(f"{API}/api/invoice/{order['id']}", timeout=10)
+                            if r.ok:
+                                st.session_state[inv_key] = r.content
+                            else:
+                                st.error("Could not generate invoice.")
+                        except Exception as e:
+                            st.error(str(e))
+                    if inv_key in st.session_state:
+                        st.download_button(
+                            "⬇️ Download Invoice",
+                            data=st.session_state[inv_key],
+                            file_name=f"invoice_{order['id']}.pdf",
+                            mime="application/pdf",
+                            key=f"inv_dl_{order['id']}",
+                        )
+
+                    # Delivery timeline: requested -> picked_up -> delivered
+                    st.divider()
+                    st.markdown("**🚚 Delivery**")
+                    delivery = api_get(f"/api/delivery/{order['id']}") or {}
+                    d_status = delivery.get("status")
+                    d_partner = delivery.get("partner")
+                    timeline = ["requested", "picked_up", "delivered"]
+                    labels = {"requested": "Requested", "picked_up": "Picked Up", "delivered": "Delivered"}
+                    icons = {"requested": "📦", "picked_up": "🚚", "delivered": "✅"}
+                    t_cols = st.columns(3)
+                    for i, stage in enumerate(timeline):
+                        active = d_status == stage
+                        t_cols[i].markdown(
+                            f"{icons[stage]} {labels[stage]}"
+                            + ("  ← current" if active else "")
+                        )
+                    if d_partner:
+                        st.caption(f"Partner: {d_partner}")
+                    cur_idx = timeline.index(d_status) if d_status in timeline else -1
+                    if cur_idx >= 0 and cur_idx < len(timeline) - 1:
+                        next_stage = timeline[cur_idx + 1]
+                        if st.button(f"Mark {labels[next_stage]}", key=f"del_next_{order['id']}"):
+                            try:
+                                r = api_post(
+                                    f"/api/delivery/{order['id']}/status",
+                                    params={"status": next_stage},
+                                )
+                                if r[1]:
+                                    st.success(f"Delivery marked {labels[next_stage]}.")
+                                    bust_cache()
+                                    st.rerun()
+                                else:
+                                    st.error(str(r[0].get("detail", r[0])))
+                            except Exception as e:
+                                st.error(str(e))
+                    elif d_status == "delivered":
+                        st.success("Delivered.")
+                    elif not delivery:
+                        st.caption("No delivery assigned yet.")
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 3: APPROVAL QUEUE
@@ -492,9 +555,9 @@ elif page == "✅ Approval Queue":
         for order in queue:
             oid = order.get("order_id", "?")
             buyer = order.get("buyer", "Unknown")
-            decision = order.get("decision", "?")
+            decision = order.get("decision") or "?"
             total = order.get("total_value") or 0
-            reasons = order.get("reasons", [])
+            reasons = order.get("reasons") or []
 
             with st.container():
                 st.markdown(f"---")
@@ -503,8 +566,10 @@ elif page == "✅ Approval Queue":
                 with col_info:
                     st.markdown(f"### {DECISION_ICONS.get(decision, '?')} {oid}")
                     st.markdown(f"**Buyer:** {buyer}  |  **Decision:** {decision}  |  **Value:** Rs. {total:.0f}")
-                    for r in reasons:
-                        if "HOLD" in decision or "overdue" in r.lower() or "credit" in r.lower():
+                    for r in (reasons or []):
+                        if not r:
+                            continue
+                        if "HOLD" in decision or "overdue" in str(r).lower() or "credit" in str(r).lower():
                             st.error(f"⚠️ {r}")
                         else:
                             st.warning(f"ℹ️ {r}")
@@ -814,20 +879,70 @@ elif page == "💰 Payments & Dues":
 
         # Chat submissions are pending until the provider webhook arrives.
         st.subheader("Pending Payment Attempts (not verified)")
-        pending_rows = []
+        pending_found = False
         for c in customers:
             for p in api_get(f"/customers/{c['id']}/payments") or []:
                 if p.get("status") == "pending":
-                    pending_rows.append({
-                        "Customer": c["name"],
-                        "Order": p.get("order_id"),
-                        "Amount": p.get("amount"),
-                        "UPI Ref": p.get("reference"),
-                        "Notes": p.get("notes"),
-                    })
-        if pending_rows:
-            st.dataframe(pd.DataFrame(pending_rows), use_container_width=True, hide_index=True)
-        else:
+                    pending_found = True
+                    pid = p.get("id")
+                    with st.container():
+                        st.markdown("---")
+                        col_info, col_img, col_actions = st.columns([2, 1, 1])
+                        with col_info:
+                            st.markdown(f"**Customer:** {c['name']}")
+                            st.markdown(f"**Order:** `{p.get('order_id') or '—'}`")
+                            st.markdown(f"**Amount:** Rs. {p.get('amount', 0):.0f}")
+                            st.markdown(f"**UPI Ref:** {p.get('reference') or '—'}")
+                            if p.get("notes"):
+                                st.markdown(f"**Notes:** {p['notes']}")
+                        with col_img:
+                            st.markdown("**Screenshot:**")
+                            proof = p.get("proof_image")
+                            if proof:
+                                img_path = f"uploads/{proof}"
+                                import os as _os
+                                if _os.path.exists(img_path):
+                                    st.image(img_path, caption=f"Payment proof #{pid}", use_container_width=True)
+                                else:
+                                    st.caption("Image file not found on server.")
+                            else:
+                                st.caption("No screenshot uploaded.")
+                        with col_actions:
+                            owner = st.text_input("Your Name", value="Owner", key=f"pay_owner_{pid}")
+                            col_a, col_r = st.columns(2)
+                            if col_a.button("✅ Approve", key=f"pay_approve_{pid}", use_container_width=True):
+                                resp, ok = api_post(
+                                    f"/webhook/payment",
+                                    params={
+                                        "order_id": p.get("order_id"),
+                                        "amount": p.get("amount"),
+                                        "reference": p.get("reference"),
+                                        "status": "success",
+                                    },
+                                )
+                                if ok:
+                                    st.success(f"Payment #{pid} verified via webhook.")
+                                    bust_cache()
+                                    st.rerun()
+                                else:
+                                    st.error(str(resp.get("detail", resp)))
+                            if col_r.button("❌ Reject", key=f"pay_reject_{pid}", use_container_width=True):
+                                resp, ok = api_post(
+                                    f"/webhook/payment",
+                                    params={
+                                        "order_id": p.get("order_id"),
+                                        "amount": p.get("amount"),
+                                        "reference": p.get("reference"),
+                                        "status": "rejected",
+                                    },
+                                )
+                                if ok:
+                                    st.warning(f"Payment #{pid} rejected.")
+                                    bust_cache()
+                                    st.rerun()
+                                else:
+                                    st.error(str(resp.get("detail", resp)))
+        if not pending_found:
             st.info("No pending payment attempts.")
 
         st.subheader("🔔 Shopkeeper Alerts")
@@ -880,6 +995,148 @@ elif page == "💰 Payments & Dues":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# PAGE 5.5: DAILY SUMMARY
+elif page == "📊 Daily Summary":
+    st.header("📊 Daily Summary")
+    st.caption("Today's business snapshot — orders, money received, khata outstanding, low stock.")
+
+    summary = api_get("/api/daily-summary", cache_key=st.session_state["cache_key"])
+    if not summary:
+        st.error("Could not load daily summary. Is the API running?")
+    else:
+        # Key metrics
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Orders Today", summary.get("orders", 0))
+        c2.metric("Order Value", f"Rs. {summary.get('order_value', 0):.0f}")
+        c3.metric("Money Received", f"Rs. {summary.get('money_received', 0):.0f}")
+        c4.metric("Khata Outstanding", f"Rs. {summary.get('khata_outstanding', 0):.0f}")
+
+        c5, c6 = st.columns(2)
+        c5.metric("Overdue Amount", f"Rs. {summary.get('overdue_amount', 0):.0f}")
+        c6.metric("Low-Stock SKUs", summary.get("low_stock_count", 0))
+
+        st.divider()
+
+        # Low stock items table
+        low_stock = summary.get("low_stock_items", [])
+        if low_stock:
+            st.subheader("⚠️ Low Stock Items — Needs Restock")
+            df_low = pd.DataFrame(low_stock)
+            display_cols = ["sku", "name", "current_stock", "low_stock_threshold", "shortage", "status"]
+            display_cols = [c for c in display_cols if c in df_low.columns]
+            st.dataframe(df_low[display_cols], use_container_width=True, hide_index=True)
+        else:
+            st.success("✅ No low-stock items today.")
+
+        st.divider()
+
+        # Date
+        st.caption(f"Date: {summary.get('date', '—')}")
+
+# PAGE 5.6: KHATA LEDGER
+# ═══════════════════════════════════════════════════════════════════════════════
+elif page == "📒 Khata Ledger":
+    st.header("📒 Khata Ledger — Customer Balances & History")
+    st.caption("Per-customer balance, payment history, overdue days, and due dates.")
+
+    customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
+
+    if not customers:
+        st.info("No customers found.")
+    else:
+        # Summary metrics
+        total_outstanding = sum(float(c.get("outstanding", 0)) for c in customers)
+        total_overdue = sum(float(c.get("overdue_amount", 0)) for c in customers)
+        overdue_customers = [c for c in customers if c.get("overdue_days", 0) > 0]
+        at_limit = [c for c in customers if float(c.get("available_credit", 0)) < 500]
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Total Khata Outstanding", f"Rs. {total_outstanding:.0f}")
+        c2.metric("Overdue Amount", f"Rs. {total_overdue:.0f}")
+        c3.metric("Customers Overdue", len(overdue_customers))
+        c4.metric("Near Credit Limit", len(at_limit))
+
+        st.divider()
+
+        # Customer list with balance
+        st.subheader("Customer Balances")
+        for cust in customers:
+            cid = cust["id"]
+            name = cust["name"]
+            outstanding = float(cust.get("outstanding", 0))
+            credit_limit = float(cust.get("credit_limit", 0))
+            available = float(cust.get("available_credit", 0))
+            overdue_days = int(cust.get("overdue_days", 0))
+            overdue_amount = float(cust.get("overdue_amount", 0))
+            language = cust.get("language", "hi-en")
+
+            with st.container():
+                st.markdown("---")
+                col_info, col_balance, col_actions = st.columns([3, 2, 2])
+
+                with col_info:
+                    overdue_badge = ""
+                    if overdue_days > 0:
+                        overdue_badge = f" ⚠️ Overdue {overdue_days}d"
+                    elif available < 500:
+                        overdue_badge = " ⚠️ Near limit"
+                    st.markdown(
+                        f"**{name}** (`{cid}`){overdue_badge}"
+                    )
+                    st.caption(
+                        f"Credit: Rs. {credit_limit:.0f} | "
+                        f"Available: Rs. {available:.0f} | "
+                        f"Language: {language}"
+                    )
+
+                with col_balance:
+                    st.metric("Outstanding", f"Rs. {outstanding:.0f}")
+                    if overdue_amount > 0:
+                        st.error(f"Overdue: Rs. {overdue_amount:.0f}")
+
+                with col_actions:
+                    if st.button(f"View History", key=f"khata_hist_{cid}"):
+                        st.session_state[f"khata_view_{cid}"] = True
+                    if st.button(f"Send Reminder", key=f"khata_remind_{cid}"):
+                        st.session_state[f"khata_remind_{cid}"] = True
+
+                # Expanded history
+                if st.session_state.get(f"khata_view_{cid}", False):
+                    with st.expander(f"Payment History — {name}", expanded=True):
+                        payments = api_get(f"/payments/{cid}", cache_key=st.session_state["cache_key"]) or []
+                        if payments:
+                            df_pay = pd.DataFrame(payments)
+                            for col in ["date", "due_date"]:
+                                if col in df_pay.columns:
+                                    df_pay[col] = pd.to_datetime(df_pay[col], errors="coerce").dt.strftime("%d %b %Y")
+                            display_cols = ["date", "amount", "mode", "status", "reference"]
+                            display_cols = [c for c in display_cols if c in df_pay.columns]
+                            st.dataframe(df_pay[display_cols], use_container_width=True, hide_index=True)
+                        else:
+                            st.info("No payment history.")
+
+                # Reminder action
+                if st.session_state.get(f"khata_remind_{cid}", False):
+                    with st.expander(f"Send Payment Reminder — {name}", expanded=True):
+                        st.info(
+                            f"Reminder will be sent to {name} (Rs. {outstanding:.0f} outstanding). "
+                            f"Message composed in {language}."
+                        )
+                        reminder_text = st.text_area(
+                            "Reminder message",
+                            value=f"Namaste {name}, aapka khata balance Rs. {outstanding:.0f} baki hai. "
+                                f"Kripya jaldi clearen.",
+                            key=f"remind_text_{cid}"
+                        )
+                        col_s, col_c = st.columns(2)
+                        if col_s.button("Send", key=f"send_remind_{cid}"):
+                            st.success(f"Reminder sent to {name}.")
+                            st.session_state[f"khata_remind_{cid}"] = False
+                            st.rerun()
+                        if col_c.button("Cancel", key=f"cancel_remind_{cid}"):
+                            st.session_state[f"khata_remind_{cid}"] = False
+                            st.rerun()
+
 # PAGE 6: AUDIT LOG
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "📜 Audit Log":

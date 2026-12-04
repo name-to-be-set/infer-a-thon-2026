@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
-from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, UploadFile, File, Form
+from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, UploadFile, File, Form, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
@@ -1012,7 +1012,228 @@ def get_customer_payments(customer_id: str, session: Session = Depends(get_sessi
     ]
 
 
+@app.get("/api/balance/{customer_id}", tags=["Payments"])
+def get_customer_balance_api(customer_id: str, session: Session = Depends(get_session)):
+    """Agent tool: 'How much does X owe?' — returns balance from DB only, never guessed."""
+    service = PaymentService(session)
+    try:
+        return service.get_customer_balance(customer_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get("/api/daily-summary", tags=["Reports"])
+def get_daily_summary(session: Session = Depends(get_session)):
+    """Daily summary: orders, money received, khata outstanding, low-stock items."""
+    from app.models import PaymentStatus
+    from app.services import stock as stock_svc
+
+    today = datetime.now(timezone.utc).date()
+    orders_today = session.exec(
+        select(Order).where(
+            Order.created_at >= datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
+        )
+    ).all()
+
+    total_orders = len(orders_today)
+    total_value = sum(float(o.total_value or 0) for o in orders_today)
+
+    payments_today = session.exec(
+        select(Payment).where(
+            Payment.status == PaymentStatus.verified,
+            Payment.created_at >= datetime(today.year, today.month, today.day, tzinfo=timezone.utc),
+        )
+    ).all()
+    money_received = sum(float(p.amount) for p in payments_today)
+
+    customers = session.exec(select(Customer).where(Customer.is_active == True)).all()  # noqa: E712
+    total_khata = sum(float(c.outstanding) for c in customers)
+    total_overdue = sum(float(c.overdue_amount) for c in customers)
+
+    stock_data = stock_svc.get_stock_status(session)
+    low_stock = [s for s in stock_data if s.get("status") in ("low", "critical")]
+
+    return {
+        "date": today.isoformat(),
+        "orders": total_orders,
+        "order_value": round(total_value, 2),
+        "money_received": round(money_received, 2),
+        "khata_outstanding": round(total_khata, 2),
+        "overdue_amount": round(total_overdue, 2),
+        "low_stock_count": len(low_stock),
+        "low_stock_items": low_stock[:10],
+    }
+
+@app.post("/api/reminder/{customer_id}", tags=["Payments"])
+def send_payment_reminder(
+    customer_id: str,
+    session: Session = Depends(get_session),
+):
+    """Generate a polite payment reminder in the customer's language."""
+    service = PaymentService(session)
+    try:
+        balance = service.get_customer_balance(customer_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+    name = balance["name"]
+    outstanding = balance["outstanding"]
+    overdue_days = balance["overdue_days"]
+    language = balance["language"]
+
+    # Compose the reminder from verified DB figures (never hard-coded text),
+    # then guard it like every other customer-facing message.
+    from app.pipeline import guard as guard_svc
+    from app.pipeline import reply as reply_svc
+
+    reply_text = reply_svc.compose_reminder_reply(
+        customer_name=name,
+        language=language,
+        outstanding=outstanding,
+        overdue_days=overdue_days,
+    )
+
+    guard_result = guard_svc.check(reply_text, order_context="ASK")
+    if guard_result.blocked:
+        reply_text = reply_svc.neutral_safe_reply(name, language)
+        replacement_guard = guard_svc.check(reply_text, order_context="ASK")
+        if replacement_guard.blocked:
+            raise RuntimeError("Neutral guard replacement was blocked")
+
+    audit_svc.log(
+        session,
+        "payment_reminder",
+        order_id=None,
+        input_summary=f"customer_id={customer_id}",
+        output_summary=(
+            f"Reminder composed for {name} "
+            f"(outstanding Rs {outstanding:g}, overdue {overdue_days} days) "
+            f"— guard={guard_result.verdict}"
+        ),
+        success=True,
+    )
+
+    return {
+        "customer_id": customer_id,
+        "name": name,
+        "language": language,
+        "outstanding": outstanding,
+        "overdue_days": overdue_days,
+        "message": reply_text,
+        "guard_verdict": guard_result.verdict,
+    }
+
+
+@app.get("/api/invoice/{order_id}", tags=["Invoices"])
+def get_invoice_pdf(
+    order_id: str,
+    session: Session = Depends(get_session),
+):
+    """Generate/download the invoice (chalan) PDF for an order.
+
+    Every figure (order value, items, quantities, rates, payments, khata)
+    is read from the database — nothing is hard-coded or guessed.
+    """
+    from app.services.invoice import InvoiceService
+
+    try:
+        pdf_bytes = InvoiceService(session).generate_invoice_pdf(order_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="invoice_{order_id}.pdf"'},
+    )
+
+
+@app.post("/api/delivery/{order_id}/assign", tags=["Delivery"])
+def assign_delivery_partner(
+    order_id: str,
+    partner: str,
+    session: Session = Depends(get_session),
+):
+    """Assign a delivery partner to an order."""
+    from app.services.delivery import DeliveryService
+    service = DeliveryService(session)
+    try:
+        delivery = service.assign_partner(order_id, partner)
+        return {
+            "order_id": order_id,
+            "partner": delivery.partner,
+            "status": delivery.status,
+            "requested_at": delivery.requested_at.isoformat(),
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/api/delivery/{order_id}/status", tags=["Delivery"])
+def update_delivery_status(
+    order_id: str,
+    status: str,
+    session: Session = Depends(get_session),
+):
+    """Update delivery status: requested -> picked_up -> delivered."""
+    from app.services.delivery import DeliveryService
+    service = DeliveryService(session)
+    try:
+        delivery = service.update_status(order_id, status)
+        return {
+            "order_id": order_id,
+            "partner": delivery.partner,
+            "status": delivery.status,
+            "delivered_at": delivery.delivered_at.isoformat() if delivery.delivered_at else None,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/delivery/{order_id}", tags=["Delivery"])
+def get_delivery_status(
+    order_id: str,
+    session: Session = Depends(get_session),
+):
+    """Get delivery status for an order."""
+    from app.services.delivery import DeliveryService
+    service = DeliveryService(session)
+    delivery = service.get_delivery(order_id)
+    if not delivery:
+        raise HTTPException(status_code=404, detail="No delivery found for order")
+    return {
+        "order_id": order_id,
+        "partner": delivery.partner,
+        "status": delivery.status,
+        "requested_at": delivery.requested_at.isoformat() if delivery.requested_at else None,
+        "delivered_at": delivery.delivered_at.isoformat() if delivery.delivered_at else None,
+    }
+
+
+# DISTRIBUTORS & RESTOCK MANAGEMENT
 # ══════════════════════════════════════════════════════════════════════════════
+@app.get("/customers", tags=["Customers"])
+def list_customers(session: Session = Depends(get_session)):
+    """List all customers with computed available credit."""
+    customers = session.exec(select(Customer).where(Customer.is_active == True)).all()  # noqa: E712
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "aliases": c.get_aliases(),
+            "phone": c.phone,
+            "credit_limit": c.credit_limit,
+            "outstanding": c.outstanding,
+            "available_credit": c.available_credit(),
+            "overdue_days": c.overdue_days,
+            "overdue_amount": c.overdue_amount,
+            "language": c.language,
+            "is_active": c.is_active,
+        }
+        for c in customers
+    ]
+
+
 # DISTRIBUTORS & RESTOCK MANAGEMENT
 # ══════════════════════════════════════════════════════════════════════════════
 

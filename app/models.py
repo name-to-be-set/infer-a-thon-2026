@@ -293,6 +293,7 @@ class Delivery(SQLModel, table=True):
     partner: str
     status: str = Field(default="requested")
     requested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    delivered_at: Optional[datetime] = None
 
 
 # ── Eval Labels ───────────────────────────────────────────────────────────────
