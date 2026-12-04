@@ -1045,7 +1045,7 @@ elif page == "📊 Daily Summary":
     st.header("📊 Daily Summary")
     st.caption("Today's business snapshot — orders, money received, khata outstanding, low stock.")
 
-    summary = api_get("/api/daily-summary", cache_key=st.session_state["cache_key"])
+    summary = cached_get("/api/daily-summary", cache_key=st.session_state["cache_key"])
     if not summary:
         st.error("Could not load daily summary. Is the API running?")
     else:
@@ -1148,7 +1148,7 @@ elif page == "📒 Khata Ledger":
                 # Expanded history
                 if st.session_state.get(f"khata_view_{cid}", False):
                     with st.expander(f"Payment History — {name}", expanded=True):
-                        payments = api_get(f"/payments/{cid}", cache_key=st.session_state["cache_key"]) or []
+                        payments = cached_get(f"/payments/{cid}", cache_key=st.session_state["cache_key"]) or []
                         if payments:
                             df_pay = pd.DataFrame(payments)
                             for col in ["date", "due_date"]:
