@@ -569,6 +569,7 @@ if st.session_state["page"] == "📥 Inbox / Simulator":
     st.markdown('</div>', unsafe_allow_html=True)
 
     # ── Two-column content grid ──
+    col_chat, col_pipeline = st.columns([1, 1])
     st.markdown('<div class="content-grid">', unsafe_allow_html=True)
 
     # Left card: Send a message
@@ -841,6 +842,7 @@ if st.session_state["page"] == "📥 Inbox / Simulator":
             if col in df.columns:
                 df[col] = pd.to_datetime(df[col]).dt.strftime("%d %b %H:%M")
         st.dataframe(df, use_container_width=True, hide_index=True)
+    st.markdown('</div>', unsafe_allow_html=True)  # close recent orders card
 
 
 # ══════════════════════════════════════════════════════════════════════════════
