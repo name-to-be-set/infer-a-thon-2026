@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # ── Optional frontier LLM ─────────────────────────────────────────────────
     OPENAI_API_KEY: Optional[str] = None
     LLM_MODEL: str = "gpt-4o-mini"
+    OPENAI_TRANSCRIPTION_MODEL: str = "whisper-1"
 
     # ── Database ──────────────────────────────────────────────────────────────
     DATABASE_URL: str = "sqlite:///./orders.db"

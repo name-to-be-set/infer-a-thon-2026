@@ -38,11 +38,11 @@ CATALOGUE = [
 ]
 
 CUSTOMERS = [
-    ("C-001", "Sharma ji kirana", "Sharma General Store", "9000000001", 20000, 8500, 0, 0, "hi-en"),
-    ("C-002", "Gupta General Store", "Gupta Provision", "9000000002", 15000, 3000, 0, 0, "hi-en"),
-    ("C-003", "Verma Stores", "Verma Kirana", "9000000003", 25000, 18000, 45, 8000, "hi"),
-    ("C-004", "Patel Super Bazaar", "Patel Mart", "9000000004", 50000, 12000, 0, 0, "en"),
-    ("C-005", "Yadav Corner Shop", "Yadav Kirana Corner", "9000000005", 8000, 7500, 5, 0, "hi-en"),
+    ("C-001", "Sharma ji kirana", ["Sharma General Store", "Sharma ji"], "9000000001", 20000, 8500, 0, 0, "hi-en"),
+    ("C-002", "Gupta General Store", ["Gupta Provision"], "9000000002", 15000, 3000, 0, 0, "hi-en"),
+    ("C-003", "Verma Stores", ["Verma Kirana"], "9000000003", 25000, 18000, 45, 8000, "hi"),
+    ("C-004", "Patel Super Bazaar", ["Patel Mart"], "9000000004", 50000, 12000, 0, 0, "en"),
+    ("C-005", "Yadav Corner Shop", ["Yadav Kirana Corner"], "9000000005", 8000, 7500, 5, 0, "hi-en"),
 ]
 
 DISTRIBUTORS = [
@@ -77,12 +77,12 @@ def seed() -> None:
             session.add(product)
 
         for row in CUSTOMERS:
-            cid, name, alias, phone, credit_limit, balance, overdue_days, overdue_amount, language = row
+            cid, name, aliases, phone, credit_limit, balance, overdue_days, overdue_amount, language = row
             customer = session.get(Customer, cid)
             if customer is None:
                 customer = Customer(id=cid, name=name)
             customer.name = name
-            customer.aliases = json.dumps([alias])
+            customer.aliases = json.dumps(aliases)
             customer.phone = phone
             customer.credit_limit = credit_limit
             customer.outstanding = balance

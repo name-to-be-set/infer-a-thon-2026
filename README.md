@@ -27,7 +27,8 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 | Capability | How it works |
 |---|---|
 | Ingest | Receives buyer messages (text, voice, image, PDF) via webhook; duplicate messages within 2h are rejected |
-| Read | Voice → transcript, image → OCR, PDF → markdown (Superlinked models; mock until wired) |
+| Read | Voice → transcript (OpenAI transcription when configured, otherwise mock), image → OCR, PDF → markdown (mock until wired) |
+| Product questions | Answers catalogue price and stock questions from current product records; asks for a pack size when the match is ambiguous |
 | Understand | Language detection (Bengali/Hindi/English/Hinglish) + intent (order, change, question, greeting) |
 | Extract | Buyer, items, quantities, units, delivery date via Superlinked GLiNER + heuristic fallback |
 | Match | Items and buyers matched to catalogue/customer records with Superlinked embed (bge-m3) + rerank (Qwen3), with confidence scores |
@@ -67,9 +68,15 @@ streamlit run frontend/streamlit_app.py --server.port 8501
 
 On Windows you can also double-click `start_backend.bat` and `start_frontend.bat` (or run `setup.bat` first time).
 
-Without a SIE key the app runs in deterministic **MOCK mode**: every pipeline step
-works with simulated AI output, so the full flow is testable offline. With a key in
-`.env` (gitignored), it calls Superlinked Serverless live.
+Without API keys the app runs in deterministic **MOCK mode** for AI processing, so
+the full flow is testable offline. Configure `SIE_API_KEY` and/or `OPENAI_API_KEY`
+in `.env` (gitignored) to enable the corresponding live services.
+
+The inbox also supports browser voice recording and reading replies aloud. To
+transcribe recorded audio instead of using the demo transcript, set
+`OPENAI_API_KEY` in `.env`; recorded audio is then sent to OpenAI's transcription
+API. Without that key, voice reading remains in MOCK mode. Image OCR and PDF
+reading also remain mocked until their model routes are configured.
 
 ## The pipeline
 
@@ -100,7 +107,7 @@ works with simulated AI output, so the full flow is testable offline. With a key
 
 | Part | Status in this repo | Real version (production) |
 |---|---|---|
-| Chat | **Simulated** — dashboard inbox sends buyer messages; the pipeline handles them exactly as a real WhatsApp message would | WhatsApp Business API webhook at `/webhook/message` |
+| Chat | **Simulated** — dashboard inbox sends text, recorded voice, image, PDF, or audio attachments; browser speech playback is available for replies | WhatsApp Business API webhook at `/webhook/message` |
 | Payments | **Simulated** — the "send payment" box saves an UNVERIFIED attempt; a screenshot is never proof. Trusted only when the provider calls `/webhook/payment` | Razorpay / UPI gateway webhook; payment link generated per order by the provider |
 | Payment link | Not generated here | Per-order Razorpay payment link sent to the customer |
 | Delivery partner | Simulated status timeline; shopkeeper advances stages in the dashboard | Courier partner API / delivery webhooks |
@@ -125,8 +132,9 @@ goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode ot
   verified structured context; any invented number is discarded in favour of the DB fallback.
 - **[8 GUARD]** `guard` → Granite Guardian-style safety check on every outgoing message
   (heuristic mock until the Serverless guard route is wired).
-- **[2 READ]** STT (nvidia/parakeet-tdt), OCR (lightonocr), PDF (docling) are mock until
-  their Serverless routes are wired; the pipeline never dies mid-order — every failure falls back to mock.
+- **[2 READ]** OpenAI Whisper transcription is available when `OPENAI_API_KEY` is configured;
+  OCR (lightonocr) and PDF (docling) remain mock until their Serverless routes are wired.
+  Transcription failures log a warning and fall back to mock.
 
 ## Dashboard pages
 
@@ -160,13 +168,13 @@ goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode ot
 ## Tests
 
 ```bash
-python -m unittest test_pipeline test_approval_delivery test_payment_verification test_reply_guard test_sie_matching test_distributor test_invoice test_api_key test_integration
+python -m unittest test_pipeline test_approval_delivery test_payment_verification test_reply_guard test_sie_matching test_distributor test_invoice test_api_key test_integration test_product_info test_voice_transcription
 ```
 
-48 tests, all passing. They cover: messy multilingual orders, match/ask/no-match, duplicate
-payment blocking, the approval gate (no delivery before payment/khata passes), credit-limit holds,
-guarded replies (no leaked credit data, no invented numbers), invoice PDF from DB figures only,
-and the SIE match pipeline.
+The tests cover: messy multilingual orders, match/ask/no-match, seeded demo buyer names,
+catalogue-backed product answers, voice transcription parsing, duplicate payment blocking,
+the approval gate (no delivery before payment/khata passes), credit-limit holds, guarded replies,
+invoice PDF figures, and the SIE match pipeline.
 
 ## Deploy on Render
 

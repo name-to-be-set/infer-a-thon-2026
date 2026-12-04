@@ -13,12 +13,12 @@ Screens:
 """
 
 import streamlit as st
+import streamlit.components.v1 as components
 import requests
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
-import time
 import json
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -57,6 +57,7 @@ DECISION_ICONS = {
     "HOLD": "🔴",
     "ASK": "❓",
     "NO_MATCH": "⛔",
+    "ANSWERED": "💬",
     None: "⏳",
 }
 
@@ -76,8 +77,8 @@ def api_get(path: str, params: dict = None, timeout: float = 2.0):
     return None
 
 
-# Cache TTL is short (1s) so the dashboard reflects backend state changes
-# quickly. A session-state "refresh key" lets any page bust the cache on demand
+# Cache dashboard reads briefly; a session-state refresh key lets any page bust
+# the cache on demand.
 # (e.g. after an approve/reject/restock action) without waiting for TTL expiry.
 if "cache_key" not in st.session_state:
     st.session_state["cache_key"] = 0
@@ -88,9 +89,9 @@ def bust_cache():
     st.session_state["cache_key"] += 1
 
 
-@st.cache_data(ttl=1, show_spinner=False)
+@st.cache_data(ttl=5, show_spinner=False)
 def cached_get(path: str, params: dict = None, cache_key: int = 0):
-    """Cached API GET - short TTL (1s) plus cache-bust key for instant refresh."""
+    """Cache dashboard reads briefly; actions bust the cache immediately."""
     # cache_key is a dummy param used only to bust the cache when it changes.
     return api_get(path, params, timeout=2.0)
 
@@ -102,6 +103,11 @@ def api_alive() -> bool:
         return r.ok
     except Exception:
         return False
+
+
+@st.cache_data(ttl=5, show_spinner=False)
+def cached_api_alive() -> bool:
+    return api_alive()
 
 
 def api_post(path: str, json_data: dict = None, files=None, data=None, params=None):
@@ -140,7 +146,7 @@ with st.sidebar:
     st.divider()
 
     # Quick stats (cached, fast fail)
-    if not api_alive():
+    if not cached_api_alive():
         st.error("Backend not reachable. Run: `python -m uvicorn app.main:app --port 8000`")
         st.stop()
 
@@ -172,48 +178,72 @@ if page == "📥 Inbox / Simulator":
         st.subheader("Send a Message")
         with st.form("send_msg"):
             buyer_name = st.text_input("Buyer / Shop Name", placeholder="Sharma ji kirana")
-            msg_type = st.selectbox("Message Type", ["text", "voice", "image", "pdf"])
             content = st.text_area(
                 "Message Text",
-                placeholder="bhaiya Maggi 12 wala box 5, Surf 1kg 2 bhej dena kal",
+                placeholder="Ask about a product or place an order...",
                 height=100,
             )
-            uploaded_file = None
-            if msg_type in ("voice", "image", "pdf"):
+            voice_col, attachment_col = st.columns(2)
+            with voice_col:
+                recorded_audio = st.audio_input("🎙️ Record voice")
+            with attachment_col:
                 uploaded_file = st.file_uploader(
-                    "Upload File",
-                    type=["wav", "mp3", "jpg", "jpeg", "png", "pdf"],
+                    "📎 Attach image, PDF, or audio",
+                    type=[
+                        "wav", "mp3", "m4a", "ogg", "opus", "aac", "3gp", "amr",
+                        "jpg", "jpeg", "png", "webp", "bmp", "heic", "pdf",
+                    ],
                 )
             submitted = st.form_submit_button("📤 Send", use_container_width=True)
 
+        st.caption(
+            "Voice transcription uses OpenAI when OPENAI_API_KEY is configured; "
+            "otherwise voice uses demo output. Image and PDF reading are demo-only."
+        )
+
         if submitted:
-            form_data = {
-                "buyer_raw": buyer_name,
-                "msg_type": msg_type,
-                "content": content or "",
-            }
-            files = {}
-            if uploaded_file:
-                files["file"] = (uploaded_file.name, uploaded_file.read(), uploaded_file.type)
-
-            with st.spinner("Sending..."):
-                resp, ok = api_post("/webhook/message", data=form_data, files=files if files else None)
-
-            if ok:
-                order_id = resp.get("order_id", "")
-                st.success(f"✅ Received! Order ID: `{order_id}`")
-                st.session_state["last_order_id"] = order_id
+            if recorded_audio and uploaded_file:
+                st.error("Send a voice recording or one attachment at a time.")
+            elif not (content or "").strip() and not recorded_audio and not uploaded_file:
+                st.error("Enter a message, record your voice, or attach a file.")
             else:
-                detail = resp.get("detail", str(resp))
-                if "Duplicate" in str(detail):
-                    st.warning("⚠️ Duplicate message detected. Same order already exists.")
+                active_file = recorded_audio or uploaded_file
+                form_data = {
+                    "buyer_raw": buyer_name,
+                    "msg_type": "voice" if recorded_audio else "text",
+                    "content": content or "",
+                }
+                files = None
+                if active_file:
+                    files = {
+                        "file": (
+                            active_file.name,
+                            active_file.getvalue(),
+                            active_file.type or "application/octet-stream",
+                        )
+                    }
+
+                with st.spinner("Sending..."):
+                    resp, ok = api_post(
+                        "/webhook/message", data=form_data, files=files
+                    )
+
+                if ok:
+                    order_id = resp.get("order_id", "")
+                    bust_cache()
+                    st.success(f"✅ Received! Order ID: `{order_id}`")
+                    st.session_state["last_order_id"] = order_id
                 else:
-                    st.error(f"Error: {detail}")
+                    detail = resp.get("detail", str(resp))
+                    if "Duplicate" in str(detail):
+                        st.warning("⚠️ Duplicate message detected. Same order already exists.")
+                    else:
+                        st.error(f"Error: {detail}")
 
         # Quick demo messages
         st.subheader("Demo Messages")
         demos = [
-            ("Case 1 — Hinglish order", "Sharma ji", "text",
+            ("Case 1 — Hinglish order", "Sharma ji kirana", "text",
              "bhaiya Maggi 12 wala box 5, Surf 1kg 2 bhej dena kal"),
             ("Case 4 — Ambiguous item", "Gupta General Store", "text",
              "Surf 1kg 2 packet chahiye"),
@@ -228,6 +258,7 @@ if page == "📥 Inbox / Simulator":
                 resp, ok = api_post("/webhook/message", data=form_data)
                 if ok:
                     st.session_state["last_order_id"] = resp.get("order_id", "")
+                    bust_cache()
                     st.success(f"Sent: `{resp.get('order_id')}`")
                 else:
                     st.warning(resp.get("detail", str(resp)))
@@ -313,73 +344,87 @@ if page == "📥 Inbox / Simulator":
                 st.warning(str(a.get("error_message") or a.get("output_summary")))
 
     with col_pipeline:
-        st.subheader("Pipeline View")
-        last_id = st.session_state.get("last_order_id")
-        if last_id:
+        @st.fragment(run_every=1)
+        def render_pipeline():
+            st.subheader("Pipeline View")
+            last_id = st.session_state.get("last_order_id")
+            if not last_id:
+                st.info("Send a message on the left to see the pipeline here.")
+                return
+
             st.caption(f"Tracking: `{last_id}`")
-            # Auto-refresh pipeline: poll for up to ~5 seconds, then show refresh button
-            import time as _time
-            detail = None
-            for _ in range(10):
-                detail = api_get(f"/orders/{last_id}")
-                if detail:
-                    break
-                _time.sleep(0.5)
+            detail = api_get(f"/orders/{last_id}")
+            if not detail:
+                st.info("Waiting for the backend...")
+                return
 
-            # Auto-refresh trigger: if pipeline still running, schedule a rerun
-            status_val = detail.get("status", "unknown") if detail else "unknown"
-            if status_val in ("received", "reading", "extracting", "matching", "deciding", "awaiting_approval", "asking"):
-                # Pipeline still active — auto-refresh after 2 seconds
-                _time.sleep(2)
-                st.rerun()
-
-            if detail:
-                status = detail.get("status", "unknown")
-                decision = detail.get("decision")
-                st.markdown(
-                    f"**Status:** {status_badge(status)} "
-                    f"**Decision:** {DECISION_ICONS.get(decision, '?')} {decision or 'pending'}",
-                    unsafe_allow_html=True,
-                )
-                # Audit steps as a mini timeline
-                audit = detail.get("audit", [])
-                if audit:
-                    for step in audit:
-                        icon = "✅" if step.get("success") else "❌"
-                        ms = step.get("latency_ms", "")
-                        model = step.get("model_used") or ""
-                        sie_badge = "🔷 SIE " if any(
-                            key in model for key in (
-                                "bge-m3", "reranker", "Qwen3", "granite", "gliner",
-                            )
-                        ) else ""
-                        st.markdown(
-                            f"{icon} **{step['step'].upper()}** "
-                            f"{'— ' + str(ms) + 'ms' if ms else ''} "
-                            f"— {(step.get('output_summary') or '')[:200]}"
+            status = detail.get("status", "unknown")
+            decision = detail.get("decision")
+            st.markdown(
+                f"**Status:** {status_badge(status)} "
+                f"**Decision:** {DECISION_ICONS.get(decision, '?')} {decision or 'pending'}",
+                unsafe_allow_html=True,
+            )
+            audit = detail.get("audit", [])
+            if audit:
+                for step in audit:
+                    icon = "✅" if step.get("success") else "❌"
+                    ms = step.get("latency_ms", "")
+                    model = step.get("model_used") or ""
+                    sie_badge = "🔷 SIE " if any(
+                        key in model for key in (
+                            "bge-m3", "reranker", "Qwen3", "granite", "gliner",
                         )
-                        if model:
-                            st.caption(f"{sie_badge}model: {model}")
-                else:
-                    st.info("Pipeline still running... refresh in a moment.")
+                    ) else ""
+                    st.markdown(
+                        f"{icon} **{step['step'].upper()}** "
+                        f"{'— ' + str(ms) + 'ms' if ms else ''} "
+                        f"— {(step.get('output_summary') or '')[:200]}"
+                    )
+                    if model:
+                        st.caption(f"{sie_badge}model: {model}")
 
-                # Outbound message
-                msg_out = detail.get("outbound_message")
-                if msg_out:
-                    st.divider()
-                    st.markdown("**📤 Reply to Buyer:**")
-                    st.info(msg_out.get("text", ""))
-                    guard_v = msg_out.get("guard_verdict", "")
-                    guard_p = msg_out.get("guard_prob_unsafe", 0)
-                    guard_color = "🟢" if guard_v == "pass" else "🔴"
-                    st.caption(f"{guard_color} Guard: {guard_v} (unsafe prob: {guard_p:.2f})")
+            msg_out = detail.get("outbound_message")
+            if msg_out:
+                st.divider()
+                st.markdown("**📤 Reply to Buyer:**")
+                reply_text = msg_out.get("text", "")
+                st.info(reply_text)
+                language = detail.get("source_language", "en")
+                language_tag = {
+                    "hi": "hi-IN", "hi-en": "hi-IN", "bn": "bn-IN",
+                }.get(language, "en-IN")
+                safe_text = (
+                    json.dumps(reply_text, ensure_ascii=False)
+                    .replace("<", "\\u003c")
+                    .replace(">", "\\u003e")
+                    .replace("&", "\\u0026")
+                )
+                components.html(
+                    f"""
+                    <button id="speak-reply">🔊 Speak reply</button>
+                    <script>
+                    document.getElementById("speak-reply").onclick = () => {{
+                      if (!window.speechSynthesis) return;
+                      window.speechSynthesis.cancel();
+                      const utterance = new SpeechSynthesisUtterance({safe_text});
+                      utterance.lang = "{language_tag}";
+                      window.speechSynthesis.speak(utterance);
+                    }};
+                    </script>
+                    """,
+                    height=42,
+                )
+                guard_v = msg_out.get("guard_verdict", "")
+                guard_p = msg_out.get("guard_prob_unsafe", 0)
+                guard_color = "🟢" if guard_v == "pass" else "🔴"
+                st.caption(f"{guard_color} Guard: {guard_v} (unsafe prob: {guard_p:.2f})")
+            elif status not in (
+                "received", "reading", "extracting", "matching", "deciding",
+            ):
+                st.info("No reply was produced for this message.")
 
-                if st.button("🔄 Refresh"):
-                    st.rerun()
-            else:
-                st.info("No data yet — pipeline may still be starting.")
-        else:
-            st.info("Send a message on the left to see the pipeline here.")
+        render_pipeline()
 
     # Recent messages table
     st.divider()

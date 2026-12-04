@@ -262,7 +262,7 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
     """
     from sqlmodel import Session as _Session
     from app.database import engine as _engine
-    from app.pipeline import read, understand, extract, match, decide, reply, guard
+    from app.pipeline import read, understand, extract, match, decide, reply, guard, product_info
     from app.config import settings
 
     with _Session(_engine) as session:
@@ -297,6 +297,50 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                 and reply.payment_split_amount(text) is not None
                 and _handle_payment_split_message(session, order, text)
             ):
+                return
+
+            product_answer = (
+                product_info.answer_product_question(session, text, und.language)
+                if und.intent == "question"
+                else None
+            )
+            if product_answer is not None:
+                guard_result = guard.check(product_answer, order_context="product_info")
+                if guard_result.blocked:
+                    product_answer = "Please ask the shopkeeper for product information."
+                    guard_result = guard.check(
+                        product_answer, order_context="product_info"
+                    )
+                    if guard_result.blocked:
+                        raise RuntimeError("Product information reply failed the guard")
+
+                order.status = OrderStatus.completed
+                order.decision = "ANSWERED"
+                order.decision_reasons = json.dumps([
+                    "Product information answered from the active catalogue."
+                ])
+                session.add(order)
+                session.commit()
+                session.add(OutboundMessage(
+                    order_id=order_id,
+                    to_customer=order.customer_id or order.buyer_raw or "unknown",
+                    language=und.language,
+                    text=product_answer,
+                    guard_model=guard_result.model,
+                    guard_verdict=guard_result.verdict,
+                    guard_prob_unsafe=guard_result.prob_unsafe,
+                    commits_money=False,
+                    release_state="immediate",
+                ))
+                session.commit()
+                audit_svc.log(
+                    session,
+                    "product_info",
+                    order_id=order_id,
+                    input_summary=text[:200],
+                    output_summary=product_answer,
+                    model_used="catalogue",
+                )
                 return
 
             # ── STEP 4: EXTRACT ───────────────────────────────────────────────

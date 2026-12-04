@@ -6,9 +6,9 @@ Live mode (SIE_API_KEY set): uses the official `sie-sdk` against SIE Serverless.
   - rerank    -> BAAI/bge-reranker-v2-m3 (cross-encoder; logits mapped to 0..1)
   - extract   -> urchade/gliner_multi-v2.1 (zero-shot NER, 100+ languages)
   - generate  -> Qwen/Qwen3-4B-Instruct-2507 (chat completions)
-Speech, OCR, PDF and guard stay on deterministic mock output until their
-Serverless routes are wired (see TODOs); every failure falls back to mock so
-the pipeline never dies mid-order.
+Speech uses OpenAI transcription when configured and otherwise falls back to a
+deterministic mock. OCR, PDF and guard remain mocked until their Serverless
+routes are wired; AI call failures fall back to mock so the pipeline can finish.
 
 Mock mode (no key): everything simulated, pipeline fully testable.
 """
@@ -22,6 +22,8 @@ import math
 import os
 import re
 from typing import Optional, List, Dict, Any
+
+import httpx
 
 from app.config import settings
 
@@ -209,7 +211,60 @@ class SIEGateway:
         return self._mock_generate(prompt, system, model)
 
     def transcribe(self, audio_path: str, model: Optional[str] = None) -> CallResult:
-        # TODO: wire SIE Serverless speech model once catalog confirms the ID
+        if settings.OPENAI_API_KEY:
+            start = time.time()
+            try:
+                with open(audio_path, "rb") as audio_file:
+                    response = httpx.post(
+                        "https://api.openai.com/v1/audio/transcriptions",
+                        headers={
+                            "Authorization": f"Bearer {settings.OPENAI_API_KEY}"
+                        },
+                        data={
+                            "model": settings.OPENAI_TRANSCRIPTION_MODEL,
+                            "response_format": "verbose_json",
+                        },
+                        files={
+                            "file": (
+                                os.path.basename(audio_path),
+                                audio_file,
+                                "application/octet-stream",
+                            )
+                        },
+                        timeout=settings.SIE_TIMEOUT_SECONDS,
+                    )
+                response.raise_for_status()
+                payload = response.json()
+                segments = []
+                confidences = []
+                for segment in payload.get("segments", []):
+                    avg_logprob = float(segment.get("avg_logprob", -1.0))
+                    confidence = max(0.0, min(1.0, math.exp(min(0.0, avg_logprob))))
+                    confidences.append(confidence)
+                    segments.append({
+                        "text": segment.get("text", ""),
+                        "confidence": confidence,
+                    })
+                transcript = str(payload.get("text", "")).strip()
+                if not transcript:
+                    raise ValueError("Transcription response contained no text")
+                return CallResult(
+                    {
+                        "transcript": transcript,
+                        "segments": segments,
+                        "language": payload.get("language", "hi-en"),
+                        "asr_confidence": (
+                            sum(confidences) / len(confidences)
+                            if confidences else 0.0
+                        ),
+                    },
+                    settings.OPENAI_TRANSCRIPTION_MODEL,
+                    int((time.time() - start) * 1000),
+                    self._cost(settings.OPENAI_TRANSCRIPTION_MODEL),
+                    mock=False,
+                )
+            except Exception as e:
+                logger.warning(f"OpenAI transcription failed: {e} — mock fallback")
         return self._mock_transcribe(audio_path, model or settings.SPEECH_MODEL)
 
     def ocr(self, image_path: str, model: Optional[str] = None) -> CallResult:
