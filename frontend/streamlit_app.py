@@ -1579,21 +1579,21 @@ elif st.session_state["page"] == "📊 Daily Summary":
                     "Within terms</span>"
                 )
                 overdue_cell = (
-                    '<span class="font-body text-body-md text-light-on-surface-variant tabular-nums">'
+                    '<span class="font-body text-body-md text-[#E0E3DF]-variant tabular-nums">'
                     "Rs. 0</span>"
                 )
             khata_rows += (
-                '<tr class="hover:bg-light-surface-container-low transition-colors '
+                '<tr class="hover:bg-[#101412]-container-low transition-colors '
                 'duration-state-change ease-state-change">'
-                f'<td class="px-4 py-3"><span class="font-body text-body-md text-light-on-surface">{name}</span></td>'
+                f'<td class="px-4 py-3"><span class="font-body text-body-md text-[#E0E3DF]">{name}</span></td>'
                 f'<td class="px-4 py-3">{badge}</td>'
-                f'<td class="px-4 py-3 text-right"><span class="font-body text-body-md text-light-on-surface tabular-nums">Rs. {outstanding:,.0f}</span></td>'
+                f'<td class="px-4 py-3 text-right"><span class="font-body text-body-md text-[#E0E3DF] tabular-nums">Rs. {outstanding:,.0f}</span></td>'
                 f'<td class="px-4 py-3 text-right">{overdue_cell}</td>'
                 "</tr>"
             )
         if not khata_rows:
             khata_rows = (
-                '<tr><td class="px-4 py-3 text-center text-light-on-surface-variant" colspan="4">'
+                '<tr><td class="px-4 py-3 text-center text-[#E0E3DF]-variant" colspan="4">'
                 "No customer data available.</td></tr>"
             )
 
@@ -1608,97 +1608,97 @@ elif st.session_state["page"] == "📊 Daily Summary":
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 <style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;}</style>
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased">
-  <div class="min-h-screen flex flex-col lg:flex-row bg-light-surface">
+<body class="bg-[#101412] text-[#E0E3DF] font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row bg-[#101412]">
     <!-- Sidebar (Shell Parity) -->
-    <aside class="w-full lg:w-64 shrink-0 lg:min-h-screen bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg">
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-screen bg-[#101412]-container-lowest border-b lg:border-b-0 lg:border-r border-[#88938D] flex flex-col justify-between p-gutter-md gap-gutter-lg">
       <div class="flex flex-col gap-gutter-lg">
         <div class="flex items-center gap-gutter-sm px-gutter-xs">
-          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded bg-[#85D7B5] text-[#003828] flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
           </div>
           <div class="flex flex-col">
-            <span class="font-headline text-title-md text-light-on-surface">Order Desk</span>
-            <span class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
+            <span class="font-headline text-title-md text-[#E0E3DF]">Order Desk</span>
+            <span class="font-body text-label-sm text-[#E0E3DF]-variant uppercase tracking-wider">WhatsApp Operations</span>
           </div>
         </div>
-        <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+        <div class="rounded bg-[#101412]-container-low border border-[#88938D] px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
           <div class="flex flex-col">
-            <span class="font-body text-label-sm text-light-on-surface-variant">Your workspace</span>
-            <span class="font-body text-label-lg text-light-on-surface">Shop operations</span>
+            <span class="font-body text-label-sm text-[#E0E3DF]-variant">Your workspace</span>
+            <span class="font-body text-label-lg text-[#E0E3DF]">Shop operations</span>
           </div>
-          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          <span class="material-symbols-outlined text-title-md text-[#E0E3DF]-variant" aria-hidden="true">expand_more</span>
         </div>
         <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
-          <span class="px-3 pb-gutter-xs font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace</span>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="px-3 pb-gutter-xs font-body text-label-sm text-[#E0E3DF]-variant uppercase tracking-wider">Workspace</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
             <span class="font-body text-body-md">Inbox / Simulator</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
             <span class="font-body text-body-md">Order Tracker</span>
           </a>
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-light-secondary-container text-light-on-secondary-container transition-colors">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-[#304D40] text-[#9CBCAD] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
             <span class="font-body text-label-lg">Daily Summary</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
             <span class="font-body text-body-md">Khata Ledger</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
             <span class="font-body text-body-md">Approval Queue</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
             <span class="font-body text-body-md">Stock Manager</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
             <span class="font-body text-body-md">Payments &amp; Dues</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
             <span class="font-body text-body-md">Audit Log</span>
           </a>
-          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#E0E3DF]-variant hover:bg-[#101412]-container-low hover:text-[#E0E3DF] transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
             <span class="font-body text-body-md">Config &amp; Metrics</span>
           </a>
         </nav>
-        <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-          <span class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace status</span>
+        <div class="rounded-md bg-[#101412]-container-low border border-[#88938D] p-gutter-md flex flex-col gap-gutter-sm">
+          <span class="font-body text-label-sm text-[#E0E3DF]-variant uppercase tracking-wider">Workspace status</span>
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="flex flex-col">
-              <span class="font-headline text-headline-md text-light-on-surface tabular-nums">[[ORDERS_TODAY]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Orders</span>
+              <span class="font-headline text-headline-md text-[#E0E3DF] tabular-nums">[[ORDERS_TODAY]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Orders</span>
             </div>
             <div class="flex flex-col">
-              <span class="font-headline text-headline-md text-light-on-surface tabular-nums">[[PENDING_COUNT]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Pending</span>
+              <span class="font-headline text-headline-md text-[#E0E3DF] tabular-nums">[[PENDING_COUNT]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Pending</span>
             </div>
           </div>
-          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-[#88938D]">
             <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
-            <span class="font-body text-label-md text-light-on-surface">Stock OK</span>
+            <span class="font-body text-label-md text-[#E0E3DF]">Stock OK</span>
           </div>
         </div>
       </div>
-      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
-        <span class="font-body text-label-md text-light-on-surface">Order Desk</span>
-        <span class="font-body text-body-sm text-light-on-surface-variant">A clearer way to manage orders.</span>
+      <div class="pt-gutter-md border-t border-[#88938D] flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-[#E0E3DF]">Order Desk</span>
+        <span class="font-body text-body-sm text-[#E0E3DF]-variant">A clearer way to manage orders.</span>
       </div>
     </aside>
 
     <!-- Main Workspace Column -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="h-14 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <header class="h-14 border-b border-[#88938D] bg-[#101412]-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
-          <span class="font-body text-body-sm text-light-on-surface-variant">Workspace</span>
-          <span class="font-body text-body-sm text-light-on-surface-variant">/</span>
-          <span class="font-body text-label-lg text-light-on-surface">Daily Summary</span>
+          <span class="font-body text-body-sm text-[#E0E3DF]-variant">Workspace</span>
+          <span class="font-body text-body-sm text-[#E0E3DF]-variant">/</span>
+          <span class="font-body text-label-lg text-[#E0E3DF]">Daily Summary</span>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
           <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
@@ -1710,19 +1710,19 @@ elif st.session_state["page"] == "📊 Daily Summary":
         <!-- Page Heading -->
         <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">Daily Summary</h1>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Today&#39;s business snapshot across orders, money received, khata outstanding, and stock health.</p>
+            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-[#E0E3DF] text-balance">Daily Summary</h1>
+            <p class="font-body text-body-md text-[#E0E3DF]-variant text-pretty">Today&#39;s business snapshot across orders, money received, khata outstanding, and stock health.</p>
           </div>
           <div class="flex items-center gap-gutter-sm shrink-0">
-            <span class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
-              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">calendar_today</span>
-              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">[[DATE]]</span>
+            <span class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded bg-[#101412]-container-lowest border border-[#88938D]">
+              <span class="material-symbols-outlined text-title-md text-[#E0E3DF]-variant" aria-hidden="true">calendar_today</span>
+              <span class="font-mono text-mono-sm text-[#E0E3DF] tabular-nums">[[DATE]]</span>
             </span>
           </div>
         </section>
 
         <!-- Illustrated Snapshot Banner -->
-        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+        <section class="bg-[#101412]-container-lowest border border-[#88938D] rounded-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
           <div class="lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex items-center gap-gutter-sm">
               <span class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-success-container text-on-success-container">
@@ -1731,72 +1731,72 @@ elif st.session_state["page"] == "📊 Daily Summary":
               </span>
             </div>
             <div class="flex flex-col gap-gutter-xs">
-              <h2 class="font-headline text-headline-md text-light-on-surface">Shop operations are clear and stocked</h2>
-              <p class="font-body text-body-md text-light-on-surface-variant max-w-prose text-pretty">All inventory SKUs are above reorder levels. Focus today on following up [[OVERDUE_LABEL]] in overdue khata balances.</p>
+              <h2 class="font-headline text-headline-md text-[#E0E3DF]">Shop operations are clear and stocked</h2>
+              <p class="font-body text-body-md text-[#E0E3DF]-variant max-w-prose text-pretty">All inventory SKUs are above reorder levels. Focus today on following up [[OVERDUE_LABEL]] in overdue khata balances.</p>
             </div>
           </div>
-          <div class="lg:col-span-5 bg-light-surface-container-low p-gutter-md flex items-center justify-center border-t lg:border-t-0 lg:border-l border-light-outline-variant">
+          <div class="lg:col-span-5 bg-[#101412]-container-low p-gutter-md flex items-center justify-center border-t lg:border-t-0 lg:border-l border-[#88938D]">
             <img src="https://lh3.googleusercontent.com/aida/ALJJyrDyj8VyQcx_c5X7pKspI1L959Tw4t2H72frS_YKzQCsRBltq2JvFjcewDDnHH2kALWu2KO0Yz-8G1B06hvk1GZ-Xmg-aotHrKDBYeGZdHRxLIPVKEwE56J7LOxS6x2EOMSPP5SuV2j7wLO3DCSypkjjhX6O_q7x__hDSRgxXR8k4ZiwHRepAjfTDwOexXptJWVelpXPT-bHtwENT0AuetmZOZPSAbYjLGyoSnexSXXRGigqxZRtimKXe36VbG0" alt="Daily business ledger and inventory illustration" class="w-full h-40 object-cover rounded">
           </div>
         </section>
 
         <!-- 6-Metric Grid -->
         <section aria-label="Daily business metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Orders Today</span>
-              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[ORDERS_TODAY]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Awaiting today&#39;s first order</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Orders Today</span>
+              <span class="font-headline text-headline-lg text-[#E0E3DF] tabular-nums">[[ORDERS_TODAY]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Awaiting today&#39;s first order</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-secondary-container text-light-on-secondary-container shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#304D40] text-[#9CBCAD] shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
             </span>
           </article>
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Order Value</span>
-              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[ORDER_VALUE]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Gross confirmed value</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Order Value</span>
+              <span class="font-headline text-headline-lg text-[#E0E3DF] tabular-nums">[[ORDER_VALUE]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Gross confirmed value</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface-variant shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#101412]-container-low text-[#E0E3DF]-variant shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">currency_rupee</span>
             </span>
           </article>
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Money Received</span>
-              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[MONEY_RECEIVED]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Verified UPI &amp; cash</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Money Received</span>
+              <span class="font-headline text-headline-lg text-[#E0E3DF] tabular-nums">[[MONEY_RECEIVED]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Verified UPI &amp; cash</span>
             </div>
             <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">payments</span>
             </span>
           </article>
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Khata Outstanding</span>
-              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[KHATA_OUTSTANDING]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Across active buyer accounts</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Khata Outstanding</span>
+              <span class="font-headline text-headline-lg text-[#E0E3DF] tabular-nums">[[KHATA_OUTSTANDING]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Across active buyer accounts</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface-variant shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#101412]-container-low text-[#E0E3DF]-variant shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span>
             </span>
           </article>
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Overdue Amount</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Overdue Amount</span>
               <span class="font-headline text-headline-lg text-warning tabular-nums">[[OVERDUE_AMOUNT]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Past due date — follow up</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Past due date — follow up</span>
             </div>
             <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-warning-container text-on-warning-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notification_important</span>
             </span>
           </article>
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span class="font-body text-body-sm text-light-on-surface-variant">Low-Stock SKUs</span>
-              <span class="font-headline text-headline-lg text-light-primary tabular-nums">[[LOW_STOCK_COUNT]]</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">All items above reorder threshold</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">Low-Stock SKUs</span>
+              <span class="font-headline text-headline-lg text-[#85D7B5] tabular-nums">[[LOW_STOCK_COUNT]]</span>
+              <span class="font-body text-body-sm text-[#E0E3DF]-variant">All items above reorder threshold</span>
             </div>
             <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
@@ -1805,28 +1805,28 @@ elif st.session_state["page"] == "📊 Daily Summary":
         </section>
 
         <!-- Khata & Overdue Highlights Table -->
-        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <section class="bg-[#101412]-container-lowest border border-[#88938D] rounded-md p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <h2 class="font-body text-title-lg text-light-on-surface">Khata &amp; overdue highlights</h2>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Accounts contributing to today&#39;s outstanding balance.</p>
+              <h2 class="font-body text-title-lg text-[#E0E3DF]">Khata &amp; overdue highlights</h2>
+              <p class="font-body text-body-sm text-[#E0E3DF]-variant">Accounts contributing to today&#39;s outstanding balance.</p>
             </div>
-            <button class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors">
+            <button class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-[#101412]-container-lowest text-[#E0E3DF] border border-[#88938D] hover:bg-[#101412]-container-low transition-colors">
               <span class="font-body text-label-lg">Open Khata Ledger</span>
-              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">arrow_forward</span>
+              <span class="material-symbols-outlined text-title-md text-[#E0E3DF]-variant" aria-hidden="true">arrow_forward</span>
             </button>
           </header>
-          <div class="w-full overflow-x-auto rounded border border-light-outline-variant bg-light-surface-container-lowest">
+          <div class="w-full overflow-x-auto rounded border border-[#88938D] bg-[#101412]-container-lowest">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <thead class="bg-[#101412]-container-low border-b border-[#88938D]">
                 <tr>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Due Status</span></th>
-                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Outstanding</span></th>
-                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Overdue</span></th>
+                  <th scope="col" class="px-4 py-3 text-[#E0E3DF]-variant"><span class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
+                  <th scope="col" class="px-4 py-3 text-[#E0E3DF]-variant"><span class="font-body text-label-sm uppercase tracking-wider">Due Status</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-[#E0E3DF]-variant"><span class="font-body text-label-sm uppercase tracking-wider">Outstanding</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-[#E0E3DF]-variant"><span class="font-body text-label-sm uppercase tracking-wider">Overdue</span></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-light-outline-variant">
+              <tbody class="divide-y divide-[#88938D]">
                 [[KHATA_ROWS]]
               </tbody>
             </table>
