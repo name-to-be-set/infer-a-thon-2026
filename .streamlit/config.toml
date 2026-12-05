@@ -1,0 +1,26 @@
+[theme]
+primaryColor = "#00533D"
+backgroundColor = "#F7FAF6"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#181D1A"
+font = "sans serif"
+
+[theme.light]
+primaryColor = "#00533D"
+backgroundColor = "#F7FAF6"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#181D1A"
+
+[theme.dark]
+primaryColor = "#85D7B5"
+backgroundColor = "#101412"
+secondaryBackgroundColor = "#0B0F0D"
+textColor = "#E0E3DF"
+
+[server]
+headless = true
+enableCORS = false
+enableXsrfProtection = false
+
+[browser]
+gatherUsageStats = false

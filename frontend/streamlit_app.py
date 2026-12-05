@@ -23,6 +23,11 @@ import json
 
 # ── Config ────────────────────────────────────────────────────────────────────
 import os as _os
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent.parent))
+from utils.theme import load_css, get_theme, set_theme, render_theme_toggle
+
 API = _os.environ.get("API_BASE_URL", "http://localhost:8000")
 
 st.set_page_config(
@@ -32,354 +37,8 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Custom theme: Order Desk (dark workspace + styled sidebar) ────────────────
-st.markdown(
-    """
-<style>
-/* ── Base / hide Streamlit chrome ────────────────────────────────────────── */
-#MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
-.stApp {
-  background: #0B0C0B !important;
-  color: #E7E9EA !important;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-}
-
-/* Top app bar (breadcrumb + simulation mode) */
-.app-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 0 4px 0;
-  margin-bottom: 6px;
-}
-.app-breadcrumb {
-  font-size: 13px; color: #9CA3AF; display: flex; align-items: center; gap: 6px;
-}
-.app-breadcrumb b {color: #E7E9EA; font-weight: 500;}
-.sim-badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 10px; background: #FFF7E8; border-radius: 6px;
-  font-size: 11px; font-weight: 500; color: #986112;
-}
-.sim-badge .dot {
-  width: 8px; height: 12px; background: #B87518; border-radius: 2px;
-}
-
-/* ── Sidebar (Image 2) ────────────────────────────────────────────────────── */
-section[data-testid="stSidebar"] {
-  background: #F7F8F9 !important;
-  border-right: 1px solid #E5E7EB !important;
-}
-section[data-testid="stSidebar"] > div {padding-top: 1rem !important;}
-section[data-testid="stSidebar"] .stSidebarContent {padding-top: 0 !important;}
-
-/* Sidebar brand */
-.sd-brand {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 16px 4px 16px;
-}
-.sd-brand .logo {
-  width: 36px; height: 36px; background: #0E7D63; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 20px; color: #fff;
-}
-.sd-brand .name b {display: block; font-size: 18px; color: #111827; font-weight: 700; letter-spacing: -0.5px;}
-.sd-brand .name span {display: block; font-size: 11px; color: #6B7280;}
-
-/* Workspace dropdown */
-.sd-workspace {
-  background: #F3F4F6; border: 1px solid #E5E7EB; border-radius: 8px;
-  padding: 8px 12px; margin: 8px 16px 0 16px; font-size: 13px; color: #374151;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.sd-workspace .tag {font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em;}
-
-/* Section label */
-.sd-section {
-  font-size: 11px; font-weight: 600; color: #9CA3AF; text-transform: uppercase;
-  letter-spacing: 0.08em; margin: 20px 16px 8px 16px;
-}
-
-/* Nav items */
-.sd-nav {margin: 0 16px;}
-.sd-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #4B5563;
-  text-decoration: none; margin-bottom: 4px; cursor: pointer;
-}
-.sd-item:hover {background: #E5E7EB; color: #111827;}
-.sd-item.active {
-  background: #D1FAE5; color: #065F46; font-weight: 600;
-}
-.sd-item .icon {width: 20px; text-align: center;}
-
-/* Workspace status card */
-.sd-status {
-  margin: 24px 16px 16px 16px; padding: 16px; background: #F0FDF4;
-  border: 1px solid #BBF7D0; border-radius: 10px;
-}
-.sd-status .tag {
-  font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase;
-  letter-spacing: 0.08em; margin-bottom: 10px;
-}
-.sd-status .nums {display: flex; gap: 32px; margin-bottom: 8px;}
-.sd-status .num {text-align: center;}
-.sd-status .num .big {font-size: 26px; font-weight: 700; color: #111827;}
-.sd-status .num .lbl {font-size: 12px; color: #6B7280; margin-top: 2px;}
-.sd-status .stock {
-  display: flex; align-items: center; gap: 6px; font-size: 13px; color: #065F46; font-weight: 600;
-}
-.sd-status .stock .dot {width: 7px; height: 7px; background: #059669; border-radius: 50%;}
-
-/* Force Streamlit radio to look like our nav (hide default) */
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"],
-section[data-testid="stSidebar"] .stRadio,
-section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
-
-/* Ensure sidebar is visible and has proper width */
-section[data-testid="stSidebar"] {
-  width: 280px !important;
-  min-width: 280px !important;
-  display: block !important;
-  visibility: visible !important;
-}
-section[data-testid="stSidebar"] > div {
-  width: 280px !important;
-  min-width: 280px !important;
-  padding: 0 !important;
-}
-
-/* ── Main content layout ─────────────────────────────────────────────────── */
-.main-wrap {max-width: none !important; margin: 0 !important; padding: 0 16px 24px 16px; width: 100% !important;}
-.block-container {padding-top: 1rem !important; max-width: none !important; width: 100% !important;}
-
-/* ── Streamlit component overrides for dark theme ────────────────────────── */
-.stTabs [data-baseweb="tab-list"] {background: transparent !important; gap: 8px;}
-.stTabs [data-baseweb="tab"] {
-  background: transparent !important; color: #6B7280 !important;
-  border-radius: 6px !important; padding: 8px 16px !important;
-  font-size: 13px !important; font-weight: 500 !important;
-}
-.stTabs [aria-selected="true"] {
-  background: #D1FAE5 !important; color: #065F46 !important;
-}
-.streamlit-expanderHeader {
-  background: #F3F4F6 !important; border: 1px solid #E5E7EB !important;
-  border-radius: 8px !important; color: #111827 !important;
-  font-weight: 600 !important; font-size: 14px !important;
-}
-.streamlit-expanderContent {
-  border: 1px solid #E5E7EB !important; border-top: none !important;
-  border-radius: 0 0 8px 8px !important;
-}
-.stDataFrame [data-testid="stTable"] th,
-.stDataFrame thead th {
-  background: #F7F9FA !important; color: #6B7280 !important;
-  font-size: 11px !important; font-weight: 600 !important;
-  text-transform: uppercase !important; letter-spacing: 0.05em !important;
-}
-.stAlert {background: #FFFFFF !important; border: 1px solid #E2E7EB !important; border-radius: 8px !important; color: #111827 !important;}
-.stAlert > div {color: #111827 !important;}
-.stSuccess {border-left: 4px solid #137D69 !important;}
-.stError {border-left: 4px solid #D0021B !important;}
-.stWarning {border-left: 4px solid #F5A623 !important;}
-.stInfo {border-left: 4px solid #4A90D9 !important;}
-
-/* Page heading */
-.page-head {margin: 16px 0 24px 0;}
-.page-head h1 {
-  font-size: 28px; font-weight: 600; color: #E7E9EA; margin: 0 0 6px 0; letter-spacing: -0.5px;
-}
-.page-head p {font-size: 13px; color: #9CA3AF; margin: 0;}
-.how-it-works {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 10px 14px; border: 1px solid #DFE4E9; border-radius: 8px;
-  background: #fff; color: #374151; font-size: 12px; font-weight: 500;
-  text-decoration: none; margin-top: 10px;
-}
-
-/* Metric cards */
-.metrics {display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;}
-.metric {
-  background: #FFFFFF; border: 1px solid #E5E9ED; border-radius: 10px;
-  padding: 16px 18px; display: flex; gap: 12px; align-items: center;
-}
-.metric .icon {
-  width: 38px; height: 38px; border-radius: 10px; background: #F0F6F3;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  color: #378B75; font-size: 16px;
-}
-.metric .detail {flex: 1; min-width: 0;}
-.metric .label {font-size: 11px; font-weight: 500; color: #78838F; margin: 0 0 3px 0;}
-.metric .value {font-size: 25px; font-weight: 600; color: #203D34; margin: 0 0 2px 0; line-height: 1;}
-.metric .sub {font-size: 10px; color: #8A949D; margin: 0;}
-
-/* Grid of content cards */
-.content-grid {display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 20px; margin-bottom: 24px;}
-@media (max-width: 900px) {.content-grid {grid-template-columns: 1fr;}}
-
-.card {
-  background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px;
-  padding: 22px; display: flex; flex-direction: column; gap: 18px;
-}
-.card-half {height: 100%;}
-.card-head {display: flex; align-items: center; justify-content: space-between; gap: 8px;}
-.card-head .title-group h3 {
-  font-size: 16px; font-weight: 600; color: #20392F; margin: 0 0 3px 0;
-}
-.card-head .title-group p {font-size: 11px; color: #81909A; margin: 0;}
-.badge {
-  font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 5px;
-  color: #95651B; background: #FFF6E5;
-}
-.badge.wait {background: #F2F4F7; color: #7C8793;}
-
-/* Form controls */
-.input-wrap {display: flex; flex-direction: column; gap: 7px;}
-.input-wrap label {font-size: 12px; font-weight: 500; color: #3C4C59; margin: 0;}
-.stTextInput > div > div > input,
-.stTextArea > div > div > textarea {
-  background: #FFFFFF !important; border: 1px solid #DCE2E7 !important;
-  border-radius: 7px !important; padding: 0 12px !important;
-  height: 42px !important; font-size: 12px !important; color: #8B95A1 !important;
-}
-.stTextArea > div > div > textarea {height: 86px !important; padding: 12px 12px 0 12px !important; resize: none !important;}
-
-/* Voice / attach row */
-.controls-row {display: flex; gap: 10px; align-items: center;}
-.ctrl-btn {
-  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
-  background: #FFFFFF; border: 1px solid #DDE3E8; border-radius: 7px;
-  font-size: 12px; font-weight: 500; color: #3B4A59; cursor: pointer;
-  width: 129px;
-}
-.ctrl-btn.primary {
-  background: #137D69; border: none; color: #FFFFFF; width: 137px;
-}
-.ctrl-btn.primary:hover {background: #0E6B58;}
-
-/* Send actions row */
-.send-actions {display: flex; align-items: center; gap: 12px;}
-.send-actions .muted {
-  font-size: 10px; color: #8C969F; flex: 1;
-}
-
-/* Demo section */
-.demo {background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px; padding: 22px; margin-bottom: 24px;}
-.demo-head {display: flex; align-items: center; gap: 8px; margin-bottom: 12px;}
-.demo-head h4 {font-size: 13px; font-weight: 600; color: #34473F; margin: 0;}
-.demo-head p {font-size: 11px; color: #84908F; margin: 0; margin-left: 6px;}
-.demo-options {display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;}
-.demo-opt {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE3E8;
-  border-radius: 7px; font-size: 12px; font-weight: 500; color: #3B4A59;
-  cursor: pointer;
-}
-.demo-opt:hover {border-color: #137D69; color: #137D69;}
-.demo-opt .arr {font-size: 13px; color: #7D8D88;}
-.demo-note {
-  display: flex; align-items: center; gap: 8px; font-size: 10px; color: #7D8D88; margin-top: 4px;
-}
-.demo-note .info {color: #82918C;}
-
-/* Pipeline empty state */
-.pipe-empty {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 25px 24px; background: #F7FAF8; border-radius: 10px; text-align: center;
-}
-.pipe-empty .sym {
-  width: 44px; height: 44px; background: #E8F2EC; border-radius: 12px;
-  display: flex; align-items: center; justify-content: center; color: #31866C; font-size: 18px;
-}
-.pipe-empty h4 {font-size: 15px; font-weight: 600; color: #385247; margin: 0;}
-.pipe-empty p {font-size: 11px; color: #7B8E84; margin: 0; line-height: 1.55;}
-
-/* Pipeline stages */
-.stages {display: flex; flex-direction: column; gap: 17px;}
-.stage {display: flex; align-items: center; gap: 12px;}
-.stage .num {
-  width: 30px; height: 30px; border-radius: 8px; background: #F4F6F7;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 500; color: #89969C; flex-shrink: 0;
-}
-.stage .info {flex: 1;}
-.stage .t {font-size: 12px; font-weight: 500; color: #576C61; margin: 0 0 1px 0;}
-.stage .d {font-size: 10px; color: #89988F; margin: 0;}
-.pipe-hint {font-size: 10px; color: #8B9891; margin-top: 20px;}
-
-/* Payment simulator */
-.pay-head {display: flex; align-items: center; gap: 10px; margin-bottom: 4px;}
-.pay-head h3 {font-size: 16px; font-weight: 600; color: #20392F; margin: 0;}
-.pay-head p {font-size: 11px; color: #81909A; margin: 0; margin-left: 6px;}
-.pay-badge {
-  font-size: 9px; font-weight: 600; padding: 4px 9px; border-radius: 5px;
-  color: #95651B; background: #FFF6E5; margin-left: auto;
-}
-.pay-fields {display: flex; gap: 28px; margin-top: 8px;}
-.pay-col {flex: 1; display: flex; flex-direction: column; gap: 14px;}
-.pay-row {display: flex; gap: 14px; align-items: flex-start;}
-.pay-half {flex: 1;}
-.pay-screenshot {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-  background: #FAFBFC; border: 1px solid #DDE3E8; border-radius: 7px;
-}
-.pay-actions {display: flex; gap: 10px; margin-top: 4px;}
-.pay-notice {
-  background: #FAF8F1; border-radius: 10px; padding: 20px;
-  display: flex; flex-direction: column; gap: 14px;
-}
-.pay-notice .head {display: flex; align-items: center; gap: 8px;}
-.pay-notice .head h4 {font-size: 13px; font-weight: 600; color: #71582B; margin: 0;}
-.pay-notice p {font-size: 11px; color: #8A7958; margin: 0; line-height: 1.55;}
-.pay-gateway {
-  display: flex; justify-content: center; align-items: center; gap: 7px;
-  padding: 10px 14px; background: #FFFFFF; border: 1px solid #DDE3E8;
-  border-radius: 7px; font-size: 12px; font-weight: 500; color: #3B4A59;
-  width: 308px; cursor: pointer;
-}
-.pay-gateway:hover {border-color: #137D69; color: #137D69;}
-
-/* Recent orders */
-.recent {background: #FFFFFF; border: 1px solid #E2E7EB; border-radius: 12px; padding: 22px;}
-.recent-head {display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px;}
-.recent-head .left h3 {font-size: 16px; font-weight: 600; color: #20392F; margin: 0;}
-.recent-head .left p {font-size: 11px; color: #81909A; margin: 0;}
-.track-btn {
-  display: flex; align-items: center; gap: 7px; padding: 10px 14px;
-  background: #FFFFFF; border: 1px solid #DDE3E8; border-radius: 7px;
-  font-size: 12px; font-weight: 500; color: #3B4A59; cursor: pointer;
-}
-.track-btn:hover {border-color: #137D69; color: #137D69;}
-.table-head {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
-  padding: 10px 14px; background: #F7F9FA; border-radius: 5px;
-  font-size: 9px; font-weight: 600; color: #8A959F; text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.empty-table {
-  display: flex; justify-content: center; align-items: center; gap: 10px;
-  padding: 24px 0 10px 0; font-size: 12px; color: #89978E;
-}
-
-/* Page footer */
-.page-foot {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  font-size: 10px; color: #96A29B; margin-top: 24px;
-}
-
-/* Override Streamlit button styling to match green accent */
-.stButton > button {
-  background: #137D69 !important; color: #FFFFFF !important;
-  border: none !important; border-radius: 7px !important;
-  padding: 10px 14px !important; font-size: 12px !important; font-weight: 500 !important;
-  width: auto !important;
-}
-.stButton > button:hover {background: #0E6B58 !important;}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+# ── Theme ─────────────────────────────────────────────────────────────────────
+load_css(get_theme())
 
 # ── Status badge styling ──────────────────────────────────────────────────────
 STATUS_COLORS = {
@@ -471,12 +130,10 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
 
 
 # ── Startup Animation Splash Screen (auto-advance when finished) ──────────────
-import pathlib as _pathlib
-
-_anim_done = st.query_params.get("anim_done", None)
-
-if not _anim_done:
-    _anim_path = _pathlib.Path(__file__).parent / "startup" / "StartupAnimation.html"
+@st.cache_data(show_spinner=False)
+def get_animation_html() -> str:
+    """Read and return the startup animation HTML (cached)."""
+    _anim_path = _Path(__file__).parent / "startup" / "StartupAnimation.html"
     if _anim_path.exists():
         _anim_html = _anim_path.read_text(encoding="utf-8")
         # Auto-reload to the app after the 12.5s animation completes
@@ -488,6 +145,15 @@ if not _anim_done:
         </script>
         """
         _anim_html = _anim_html.replace("</body>", _auto_advance + "</body>")
+        return _anim_html
+    return ""
+
+
+_anim_done = st.query_params.get("anim_done", None)
+
+if not _anim_done:
+    _anim_html = get_animation_html()
+    if _anim_html:
         # Force the animation splash to fill the full desktop viewport
         st.markdown(
             """
@@ -540,6 +206,8 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
+    render_theme_toggle()
+
     st.markdown('<div class="sd-section">WORKSPACE</div>', unsafe_allow_html=True)
 
     NAV = [
@@ -561,9 +229,11 @@ with st.sidebar:
             st.rerun()
         # inject active styling via a tiny inline mark after the button
         if active:
+            _bg = "#D7F8E7" if get_theme() == "light" else "#304D40"
+            _fg = "#003828" if get_theme() == "light" else "#85D7B5"
             st.markdown(
                 f"<style>div[data-testid='stButton'] > button[key='nav_{_key}'] "
-                "{background:#D1FAE5 !important; color:#065F46 !important; font-weight:600 !important;}</style>",
+                f"{{background:{_bg} !important; color:{_fg} !important; font-weight:600 !important;}}</style>",
                 unsafe_allow_html=True,
             )
 
