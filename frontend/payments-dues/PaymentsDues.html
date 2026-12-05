@@ -147,127 +147,119 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
   <script>
-    (function(){
-      var html = document.documentElement;
-      var saved = localStorage.getItem('theme');
-      var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (saved === 'dark' || (!saved && systemDark)) {
-        html.classList.add('dark');
-      }
-    })();
-  </script>
-  <script>
-    document.documentElement.classList.add('dark');
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      window.location.href = "../payments-dues-dark/PaymentsDues.html";
+    }
   </script>
 </head>
-<body class="bg-[#0B0C0B] text-[#F3F4F6] font-body antialiased">
-  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-[#0B0C0B]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Persistent Left Sidebar (Shell Parity) -->
-    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-[#0B0C0B] border-b lg:border-b-0 lg:border-r border-[#333333] flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
       <div class="flex flex-col gap-gutter-lg">
         <div class="flex items-center gap-gutter-sm px-gutter-xs">
-          <div class="w-9 h-9 rounded bg-[#137D69] text-[#FFFFFF] flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
           </div>
           <div class="flex flex-col">
-            <span data-design-text-token="title-md" class="font-headline text-title-md text-[#F3F4F6]">Order Desk</span>
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">WhatsApp Operations</span>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-dark-on-surface">Order Desk</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
           </div>
         </div>
 
-        <div class="rounded bg-[#0B0C0B] border border-[#333333] px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+        <div class="rounded bg-dark-surface-container border border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
           <div class="flex flex-col">
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6]">Your workspace</span>
-            <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Shop operations</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Your workspace</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Shop operations</span>
           </div>
-          <span class="material-symbols-outlined text-title-md text-[#F3F4F6]" aria-hidden="true">expand_more</span>
+          <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
         </div>
 
         <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">Workspace</span>
+          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace</span>
 
-          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Inbox / Simulator</span>
           </a>
 
-          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Order Tracker</span>
           </a>
 
-          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Daily Summary</span>
           </a>
 
-          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Khata Ledger</span>
           </a>
 
-          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Approval Queue</span>
           </a>
 
-          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Stock Manager</span>
           </a>
 
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-[#1C1C1E] text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-dark-secondary-container text-dark-on-secondary-container transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
             <span data-design-text-token="label-lg" class="font-body text-label-lg">Payments &amp; Dues</span>
           </a>
 
-          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Audit Log</span>
           </a>
 
-          <a href="../config-metrics/ConfigMetrics.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../config-metrics/ConfigMetrics.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Config &amp; Metrics</span>
           </a>
         </nav>
 
-        <div class="rounded-md bg-[#0B0C0B] border border-[#333333] p-gutter-md flex flex-col gap-gutter-sm">
-          <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">Workspace status</span>
+        <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace status</span>
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-[#F3F4F6] tabular-nums">12</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Orders</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">12</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Orders</span>
             </div>
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-[#F3F4F6] tabular-nums">2</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Pending</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">2</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pending</span>
             </div>
           </div>
-          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-[#333333]">
-            <span class="w-2 h-2 rounded-full bg-[#137D69] shrink-0" aria-hidden="true"></span>
-            <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Stock OK</span>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-[#0B6B50] shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Stock OK</span>
           </div>
         </div>
       </div>
 
-      <div class="pt-gutter-md border-t border-[#333333] flex flex-col gap-gutter-xs">
-        <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Order Desk</span>
-        <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">A clearer way to manage orders.</span>
+      <div class="pt-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Order Desk</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">A clearer way to manage orders.</span>
       </div>
     </aside>
 
     <!-- Main Workspace Column -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="h-14 border-b border-[#333333] bg-[#0B0C0B] px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <header class="h-14 border-b border-dark-outline-variant bg-dark-surface-container-low px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Workspace</span>
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">/</span>
-          <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Payments &amp; Dues</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Workspace</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">/</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Payments &amp; Dues</span>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B] text-on-warning-container">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true"></span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#92400E]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#92400E]" aria-hidden="true"></span>
           <span data-design-text-token="label-md" class="font-body text-label-md">Simulation mode</span>
         </span>
       </header>
@@ -276,10 +268,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-[#F3F4F6] text-balance">Payments &amp; Dues</h1>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6] text-pretty">Verify incoming UPI webhooks, review pending payment screenshots, and track overdue invoices.</p>
+            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-dark-on-surface text-balance">Payments &amp; Dues</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">Verify incoming UPI webhooks, review pending payment screenshots, and track overdue invoices.</p>
           </div>
-          <a href="../inbox-simulator/InboxSimulator.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-[#137D69] text-[#FFFFFF] hover:bg-[#137D69]-container transition-colors duration-state-change ease-state-change shrink-0">
+          <a href="../inbox-simulator/InboxSimulator.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary hover:bg-dark-secondary transition-colors duration-state-change ease-state-change shrink-0">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
             <span data-design-text-token="label-lg" class="font-body text-label-lg">Record simulated payment</span>
           </a>
@@ -287,81 +279,81 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- 3 KPI Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-lg items-stretch">
-          <article class="h-full bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Verified Receipts (7d)</span>
-              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-[#137D69] tabular-nums">Rs. 26,400</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">9 confirmed UPI webhooks</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Verified Receipts (7d)</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-primary tabular-nums">Rs. 26,400</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">9 confirmed UPI webhooks</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#10B981] text-on-success-container shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-primary-container text-dark-on-primary-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
             </span>
           </article>
 
-          <article class="h-full bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Unverified Attempts</span>
-              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-warning tabular-nums">Rs. 4,250</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">1 pending webhook match</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Unverified Attempts</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-[#FBBF24] tabular-nums">Rs. 4,250</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">1 pending webhook match</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#F59E0B] text-on-warning-container shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#FEF3C7] text-[#92400E] shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hourglass_top</span>
             </span>
           </article>
 
-          <article class="h-full bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Overdue Dues</span>
-              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-[#FCA5A5] tabular-nums">Rs. 8,000</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">1 shop past due date</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Overdue Dues</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-error tabular-nums">Rs. 8,000</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">1 shop past due date</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-[#7F1D1D] text-[#FCA5A5] shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-error-container text-dark-on-error-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
             </span>
           </article>
         </section>
 
         <!-- Payment Transactions Table -->
-        <section class="bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-[#F3F4F6]">Recent payment activity</h2>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Pending entries require a matching payment-provider webhook before marking as paid.</p>
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Recent payment activity</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pending entries require a matching payment-provider webhook before marking as paid.</p>
             </div>
           </header>
 
-          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-[#333333] bg-[#0B0C0B]">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-dark-outline-variant bg-dark-surface-container-low">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-[#0B0C0B] border-b border-[#333333]">
+              <thead class="bg-dark-surface-container border-b border-dark-outline-variant">
                 <tr>
-                  <th scope="col" class="px-4 py-3 text-[#F3F4F6]"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">UPI Ref</span></th>
-                  <th scope="col" class="px-4 py-3 text-[#F3F4F6]"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
-                  <th scope="col" class="px-4 py-3 text-[#F3F4F6]"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Order ID</span></th>
-                  <th scope="col" class="px-4 py-3 text-[#F3F4F6]"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Verification</span></th>
-                  <th scope="col" class="px-4 py-3 text-right text-[#F3F4F6]"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Amount</span></th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">UPI Ref</span></th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Order ID</span></th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Verification</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Amount</span></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-light-outline-variant">
-                <tr class="hover:bg-[#0B0C0B] transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">UPI409821774</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6]">Sharma Ji Kirana</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">ORD-1042</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F59E0B] text-on-warning-container font-body text-label-md">Pending Webhook</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6] tabular-nums">Rs. 4,250</span></td>
+              <tbody class="divide-y divide-dark-outline-variant">
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface">UPI409821774</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Sharma Ji Kirana</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">ORD-1042</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-body text-label-md">Pending Webhook</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">Rs. 4,250</span></td>
                 </tr>
-                <tr class="hover:bg-[#0B0C0B] transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">UPI409810332</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6]">Gupta General Store</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">ORD-1038</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#10B981] text-on-success-container font-body text-label-md">Verified Paid</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6] tabular-nums">Rs. 6,800</span></td>
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface">UPI409810332</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Gupta General Store</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">ORD-1038</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-body text-label-md">Verified Paid</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">Rs. 6,800</span></td>
                 </tr>
-                <tr class="hover:bg-[#0B0C0B] transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">UPI409799105</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6]">Verma Traders</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#F3F4F6]">ORD-1035</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#10B981] text-on-success-container font-body text-label-md">Verified Paid</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6] tabular-nums">Rs. 11,200</span></td>
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface">UPI409799105</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Verma Traders</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">ORD-1035</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-body text-label-md">Verified Paid</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">Rs. 11,200</span></td>
                 </tr>
               </tbody>
             </table>

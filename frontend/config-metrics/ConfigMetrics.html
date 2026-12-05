@@ -146,128 +146,144 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
-  <script>
-    (function(){
-      var html = document.documentElement;
-      var saved = localStorage.getItem('theme');
-      var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (saved === 'dark' || (!saved && systemDark)) {
-        html.classList.add('dark');
+  <style>
+    @keyframes surface-enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bar-grow {
+      from { opacity: 0; transform: scaleY(0); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    .animate-surface-enter {
+      animation: surface-enter 260ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    .animate-bar-grow {
+      transform-origin: bottom;
+      animation: bar-grow 380ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-surface-enter,
+      .animate-bar-grow {
+        animation: none !important;
+        transition: none !important;
       }
-    })();
-  </script>
+    }
+  </style>
   <script>
-    document.documentElement.classList.add('dark');
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      window.location.href = "../config-metrics-dark/ConfigMetrics.html";
+    }
   </script>
 </head>
-<body class="bg-[#0B0C0B] text-[#F3F4F6] font-body antialiased">
-  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-[#0B0C0B]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Persistent Left Sidebar (Shell Parity) -->
-    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-[#0B0C0B] border-b lg:border-b-0 lg:border-r border-[#333333] flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
       <div class="flex flex-col gap-gutter-lg">
         <div class="flex items-center gap-gutter-sm px-gutter-xs">
-          <div class="w-9 h-9 rounded bg-[#137D69] text-[#FFFFFF] flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
           </div>
           <div class="flex flex-col">
-            <span data-design-text-token="title-md" class="font-headline text-title-md text-[#F3F4F6]">Order Desk</span>
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">WhatsApp Operations</span>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-dark-on-surface">Order Desk</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
           </div>
         </div>
 
-        <div class="rounded bg-[#0B0C0B] border border-[#333333] px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+        <div class="rounded bg-dark-surface-container border border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
           <div class="flex flex-col">
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6]">Your workspace</span>
-            <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Shop operations</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Your workspace</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Shop operations</span>
           </div>
-          <span class="material-symbols-outlined text-title-md text-[#F3F4F6]" aria-hidden="true">expand_more</span>
+          <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
         </div>
 
         <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">Workspace</span>
+          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace</span>
 
-          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Inbox / Simulator</span>
           </a>
 
-          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Order Tracker</span>
           </a>
 
-          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Daily Summary</span>
           </a>
 
-          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Khata Ledger</span>
           </a>
 
-          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Approval Queue</span>
           </a>
 
-          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Stock Manager</span>
           </a>
 
-          <a href="../payments-dues/PaymentsDues.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../payments-dues/PaymentsDues.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Payments &amp; Dues</span>
           </a>
 
-          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-[#F3F4F6] hover:bg-[#0B0C0B] hover:text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Audit Log</span>
           </a>
 
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-[#1C1C1E] text-[#F3F4F6] transition-colors duration-state-change ease-state-change">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-dark-secondary-container text-dark-on-secondary-container transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
             <span data-design-text-token="label-lg" class="font-body text-label-lg">Config &amp; Metrics</span>
           </a>
         </nav>
 
-        <div class="rounded-md bg-[#0B0C0B] border border-[#333333] p-gutter-md flex flex-col gap-gutter-sm">
-          <span data-design-text-token="label-sm" class="font-body text-label-sm text-[#F3F4F6] uppercase tracking-wider">Workspace status</span>
+        <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace status</span>
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-[#F3F4F6] tabular-nums">12</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Orders</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">12</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Orders</span>
             </div>
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-[#F3F4F6] tabular-nums">2</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Pending</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">2</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pending</span>
             </div>
           </div>
-          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-[#333333]">
-            <span class="w-2 h-2 rounded-full bg-[#137D69] shrink-0" aria-hidden="true"></span>
-            <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Stock OK</span>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-[#0B6B50] shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Stock OK</span>
           </div>
         </div>
       </div>
 
-      <div class="pt-gutter-md border-t border-[#333333] flex flex-col gap-gutter-xs">
-        <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Order Desk</span>
-        <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">A clearer way to manage orders.</span>
+      <div class="pt-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Order Desk</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">A clearer way to manage orders.</span>
       </div>
     </aside>
 
     <!-- Main Workspace Column -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="h-14 border-b border-[#333333] bg-[#0B0C0B] px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <header class="h-14 border-b border-dark-outline-variant bg-dark-surface-container-low px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Workspace</span>
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">/</span>
-          <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Config &amp; Metrics</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Workspace</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">/</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Config &amp; Metrics</span>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B] text-on-warning-container">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true"></span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#92400E]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#92400E]" aria-hidden="true"></span>
           <span data-design-text-token="label-md" class="font-body text-label-md">Simulation mode</span>
         </span>
       </header>
@@ -276,75 +292,76 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-[#F3F4F6] text-balance">Config &amp; Metrics</h1>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-[#F3F4F6] text-pretty">Monitor 14-day message volume and configure workspace automation rules.</p>
+            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-dark-on-surface text-balance">Config &amp; Metrics</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">Monitor 14-day message volume and configure workspace automation rules.</p>
           </div>
-          <button type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-[#137D69] text-[#FFFFFF] hover:bg-[#137D69]-container transition-colors duration-state-change ease-state-change shrink-0">
-            <span data-design-text-token="label-lg" class="font-body text-label-lg">Save settings</span>
+          <button id="save-settings-btn" type="button" onclick="handleSaveSettings()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary hover:bg-dark-secondary active:scale-95 transition-all duration-state-change ease-state-change shrink-0">
+            <span id="save-settings-icon" class="material-symbols-outlined text-title-md hidden" aria-hidden="true">check</span>
+            <span id="save-settings-label" data-design-text-token="label-lg" class="font-body text-label-lg">Save settings</span>
           </button>
         </section>
 
         <!-- 14-Day Order & Message Volume Chart -->
-        <section class="bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <section class="animate-surface-enter bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-[#F3F4F6]">Daily message &amp; order volume</h2>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Last 14 days of processed WhatsApp conversations.</p>
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Daily message &amp; order volume</h2>
+              <p id="chart-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Last 14 days of processed WhatsApp conversations.</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-[#10B981] text-on-success-container font-body text-label-md tabular-nums">184 total</span>
+            <span id="chart-badge" class="px-2.5 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-body text-label-md tabular-nums transition-colors duration-state-change ease-state-change">184 total</span>
           </header>
 
-          <div class="flex items-end gap-gutter-sm h-44 pt-gutter-md px-gutter-md pb-gutter-sm bg-[#0B0C0B] rounded border border-[#333333]">
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-16"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D1</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-10"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D2</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-20"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D3</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-14"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D4</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-24"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D5</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-12"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D6</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-28"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D7</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-16"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D8</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-20"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D9</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-32"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D10</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-24"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D11</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-16"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D12</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69] rounded-t h-20"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D13</span></div>
-            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end"><div class="w-full bg-[#137D69]-container rounded-t h-24"></div><span class="font-mono text-label-sm text-[#F3F4F6]">D14</span></div>
+          <div class="flex items-end gap-gutter-sm h-44 pt-gutter-md px-gutter-md pb-gutter-sm bg-dark-surface-container rounded border border-dark-outline-variant">
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 1&#39;, 11)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-16 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 20ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D1</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 2&#39;, 7)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-10 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 55ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D2</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 3&#39;, 14)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-20 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 90ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D3</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 4&#39;, 9)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-14 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 125ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D4</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 5&#39;, 16)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-24 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 160ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D5</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 6&#39;, 8)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-12 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 195ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D6</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 7&#39;, 19)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-28 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 230ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D7</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 8&#39;, 11)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-16 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 265ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D8</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 9&#39;, 14)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-20 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 300ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D9</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 10&#39;, 22)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-32 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 335ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D10</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 11&#39;, 16)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-24 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 370ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D11</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 12&#39;, 11)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-16 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 405ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D12</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 13&#39;, 13)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary group-hover:bg-dark-secondary rounded-t h-20 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 440ms;"></div><span class="font-mono text-label-sm text-dark-on-surface-variant group-hover:text-dark-on-surface">D13</span></div>
+            <div class="flex-1 flex flex-col items-center gap-gutter-xs h-full justify-end group cursor-pointer" onmouseenter="showBarDetail(&#39;Day 14&#39;, 16)" onmouseleave="resetBarDetail()"><div class="w-full bg-dark-primary-container group-hover:bg-dark-primary rounded-t h-24 animate-bar-grow transition-colors duration-state-change ease-state-change" style="animation-delay: 475ms;"></div><span class="font-mono text-label-sm text-dark-on-surface">D14</span></div>
           </div>
         </section>
 
         <!-- Configuration Settings Grid -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
-          <article class="bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-[#F3F4F6]">Automation &amp; credit rules</h2>
+          <article class="animate-surface-enter bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md" style="animation-delay: 80ms;">
+            <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Automation &amp; credit rules</h2>
             <div class="flex flex-col gap-gutter-md">
-              <label class="flex items-center justify-between gap-gutter-md p-3 rounded bg-[#0B0C0B] border border-[#333333] cursor-pointer">
+              <label class="flex items-center justify-between gap-gutter-md p-3 rounded bg-dark-surface-container border border-dark-outline-variant hover:border-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
                 <div class="flex flex-col">
-                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Hold over-credit-limit orders</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Route to Approval Queue when balance exceeds limit</span>
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hold over-credit-limit orders</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Route to Approval Queue when balance exceeds limit</span>
                 </div>
-                <input type="checkbox" checked class="w-5 h-5 rounded text-[#137D69] focus:ring-light-primary border-[#333333]">
+                <input type="checkbox" checked class="w-5 h-5 rounded text-dark-primary focus:ring-dark-primary border-dark-outline transition-colors duration-state-change ease-state-change">
               </label>
 
-              <label class="flex items-center justify-between gap-gutter-md p-3 rounded bg-[#0B0C0B] border border-[#333333] cursor-pointer">
+              <label class="flex items-center justify-between gap-gutter-md p-3 rounded bg-dark-surface-container border border-dark-outline-variant hover:border-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
                 <div class="flex flex-col">
-                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#F3F4F6]">Voice note transcription</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-[#F3F4F6]">Use OpenAI Whisper for Hindi &amp; English voice notes</span>
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Voice note transcription</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Use OpenAI Whisper for Hindi &amp; English voice notes</span>
                 </div>
-                <input type="checkbox" checked class="w-5 h-5 rounded text-[#137D69] focus:ring-light-primary border-[#333333]">
+                <input type="checkbox" checked class="w-5 h-5 rounded text-dark-primary focus:ring-dark-primary border-dark-outline transition-colors duration-state-change ease-state-change">
               </label>
             </div>
           </article>
 
-          <article class="bg-[#0B0C0B] border border-[#333333] rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-[#F3F4F6]">Default thresholds</h2>
+          <article class="animate-surface-enter bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md" style="animation-delay: 140ms;">
+            <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Default thresholds</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <label class="flex flex-col gap-gutter-xs">
-                <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Default credit limit (₹)</span>
-                <input type="text" value="25,000" class="w-full rounded bg-[#0B0C0B] border border-[#333333] px-3 py-2 font-body text-body-md text-[#F3F4F6] tabular-nums focus:border-[#137D69] focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Default credit limit (₹)</span>
+                <input type="text" value="25,000" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-body-md text-dark-on-surface tabular-nums focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-state-change ease-state-change">
               </label>
               <label class="flex flex-col gap-gutter-xs">
-                <span data-design-text-token="label-md" class="font-body text-label-md text-[#F3F4F6]">Low-stock alert (units)</span>
-                <input type="text" value="10" class="w-full rounded bg-[#0B0C0B] border border-[#333333] px-3 py-2 font-body text-body-md text-[#F3F4F6] tabular-nums focus:border-[#137D69] focus:ring-1 focus:ring-light-primary focus:outline-none">
+                <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Low-stock alert (units)</span>
+                <input type="text" value="10" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-body-md text-dark-on-surface tabular-nums focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-state-change ease-state-change">
               </label>
             </div>
           </article>
@@ -354,5 +371,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-
+  <script>
+    function showBarDetail(day, count) {
+      var badge = document.getElementById('chart-badge');
+      var subtitle = document.getElementById('chart-subtitle');
+      if (badge) badge.textContent = day + ' · ' + count + ' orders';
+      if (subtitle) subtitle.textContent = 'Hovering ' + day + ': ' + count + ' WhatsApp conversations processed.';
+    }
+    function resetBarDetail() {
+      var badge = document.getElementById('chart-badge');
+      var subtitle = document.getElementById('chart-subtitle');
+      if (badge) badge.textContent = '184 total';
+      if (subtitle) subtitle.textContent = 'Last 14 days of processed WhatsApp conversations.';
+    }
+    function handleSaveSettings() {
+      var icon = document.getElementById('save-settings-icon');
+      var label = document.getElementById('save-settings-label');
+      if (icon) icon.classList.remove('hidden');
+      if (label) label.textContent = 'Saved';
+      setTimeout(function () {
+        if (icon) icon.classList.add('hidden');
+        if (label) label.textContent = 'Save settings';
+      }, 1800);
+    }
+  </script>
 </body></html>

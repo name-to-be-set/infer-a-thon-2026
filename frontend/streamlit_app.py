@@ -457,6 +457,29 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
         return {"error": str(e)}, False
 
 
+# ── Startup Animation Splash Screen (auto-advance when finished) ──────────────
+import pathlib as _pathlib
+
+_anim_done = st.query_params.get("anim_done", None)
+
+if not _anim_done:
+    _anim_path = _pathlib.Path(__file__).parent / "startup" / "StartupAnimation.html"
+    if _anim_path.exists():
+        _anim_html = _anim_path.read_text(encoding="utf-8")
+        # Auto-reload to the app after the 12.5s animation completes
+        _auto_advance = """
+        <script>
+        setTimeout(function() {
+            window.location.href = window.location.pathname + '?anim_done=1';
+        }, 12500);
+        </script>
+        """
+        _anim_html = _anim_html.replace("</body>", _auto_advance + "</body>")
+        st.components.v1.html(_anim_html, height=660, scrolling=False)
+        st.stop()
+    # If animation file is missing, fall through to the app directly
+
+
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 # Track current page in session state
 if "page" not in st.session_state:

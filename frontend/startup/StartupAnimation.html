@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Desk — Startup Animation</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    body { font-family: 'Instrument Sans', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+    svg { shape-rendering: geometricPrecision; }
+    .font-headline { font-family: 'Alata', sans-serif; }
+    .font-mono { font-family: 'Source Code Pro', monospace; }
+
+    @keyframes s1-flow {
+      0%    { opacity: 0; transform: translate3d(0, 14px, 0); }
+      5%    { opacity: 1; transform: translate3d(0, 0, 0); }
+      21%   { opacity: 1; transform: translate3d(0, 0, 0); }
+      26%   { opacity: 0; transform: translate3d(-56px, 0, 0); }
+      100%  { opacity: 0; transform: translate3d(-56px, 0, 0); }
+    }
+    @keyframes s2-flow {
+      0%, 22%  { opacity: 0; transform: translate3d(56px, 0, 0); }
+      28%      { opacity: 1; transform: translate3d(0, 0, 0); }
+      44%      { opacity: 1; transform: translate3d(0, 0, 0); }
+      49%      { opacity: 0; transform: translate3d(-48px, 0, 0); }
+      100%     { opacity: 0; transform: translate3d(-48px, 0, 0); }
+    }
+    @keyframes s3-flow {
+      0%, 45%  { opacity: 0; }
+      49%, 66% { opacity: 1; }
+      71%, 100%{ opacity: 0; }
+    }
+    @keyframes s4-flow {
+      0%, 66%  { opacity: 0; transform: translate3d(0, 24px, 0); }
+      72%, 80% { opacity: 1; transform: translate3d(0, 0, 0); }
+      88%, 100%{ opacity: 0; transform: translate3d(0, -160px, 0); }
+    }
+    @keyframes s5-flow {
+      0%, 84%  { opacity: 0; transform: translate3d(0, 24px, 0); }
+      91%, 100%{ opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes van-glide-wide {
+      0%, 46%   { transform: translate3d(-520px, 0, 0); opacity: 0; }
+      49%       { opacity: 1; }
+      55%, 61%  { transform: translate3d(-40px, 0, 0); opacity: 1; }
+      69%       { transform: translate3d(540px, 0, 0); opacity: 1; }
+      72%, 100% { transform: translate3d(600px, 0, 0); opacity: 0; }
+    }
+    @keyframes van-bounce {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-2px); }
+    }
+    @keyframes wheel-spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes parcel-land {
+      0%, 56%   { opacity: 0; transform: translate3d(0, -24px, 0); }
+      59%       { opacity: 1; transform: translate3d(0, 2px, 0); }
+      62%, 69%  { opacity: 1; transform: translate3d(0, 0, 0); }
+      100%      { opacity: 0; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes wave-ring {
+      0%   { opacity: 0.9; transform: scale(0.85); }
+      100% { opacity: 0; transform: scale(1.35); }
+    }
+    @keyframes worker-lift {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+    @keyframes box-slide {
+      0%, 100% { transform: translateX(0); }
+      50%      { transform: translateX(7px); }
+    }
+    @keyframes msg-in {
+      0%, 27%   { opacity: 0; transform: translate3d(0, 12px, 0); }
+      32%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes pay-in {
+      0%, 35%   { opacity: 0; transform: translate3d(0, 10px, 0); }
+      40%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes hand-wave {
+      0%, 100% { transform: rotate(0deg); }
+      20%      { transform: rotate(18deg); }
+      40%      { transform: rotate(-12deg); }
+      60%      { transform: rotate(16deg); }
+      80%      { transform: rotate(-6deg); }
+    }
+
+    .s1 { animation: s1-flow 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .s2 { animation: s2-flow 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .s3 { animation: s3-flow 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .s4 { animation: s4-flow 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .s5 { animation: s5-flow 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .van-glide { animation: van-glide-wide 12.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .van-body-bob { transform-box: fill-box; transform-origin: center; animation: van-bounce 320ms ease-in-out infinite; }
+    .wheel-rot { transform-box: fill-box; transform-origin: center; animation: wheel-spin 420ms linear infinite; }
+    .parcel-land { animation: parcel-land 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .wave-a { transform-box: fill-box; transform-origin: left center; animation: wave-ring 900ms cubic-bezier(0.2, 0, 0, 1) infinite; }
+    .wave-b { transform-box: fill-box; transform-origin: left center; animation: wave-ring 900ms cubic-bezier(0.2, 0, 0, 1) 300ms infinite; }
+    .worker-a { transform-box: fill-box; transform-origin: bottom center; animation: worker-lift 750ms ease-in-out infinite; }
+    .worker-b { transform-box: fill-box; transform-origin: bottom center; animation: worker-lift 750ms ease-in-out 260ms infinite; }
+    .crate-glide { transform-box: fill-box; transform-origin: center; animation: box-slide 1100ms ease-in-out infinite; }
+    .msg-in { animation: msg-in 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .pay-in { animation: pay-in 12.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .wave-hand { transform-box: fill-box; transform-origin: bottom left; animation: hand-wave 1400ms ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .s1, .s2, .s3, .s4, .van-glide, .van-body-bob, .wheel-rot, .parcel-land,
+      .wave-a, .wave-b, .worker-a, .worker-b, .crate-glide, .msg-in, .pay-in, .wave-hand {
+        display: none !important;
+      }
+      .s5 { animation: none !important; opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#FFFFFF] text-[#0F172A] antialiased p-0 m-0">
+
+  <div id="story-stage" class="w-full h-[580px] bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl relative overflow-hidden flex flex-col justify-between p-8">
+
+      <!-- Top Brand Header -->
+      <div class="relative z-20 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#4F46E5] text-[#FFFFFF] flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-[18px] leading-tight text-[#0F172A]">Order Desk</span>
+            <span class="text-[11px] font-semibold tracking-wider uppercase text-[#64748B]">Distributor Operations</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            onclick="replayStory()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] text-[#0F172A] hover:border-[#4F46E5] transition-colors text-[13px] font-semibold"
+          >
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+            <span>Replay</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panoramic Center Stage -->
+      <div class="relative flex-1 w-full flex items-center justify-center my-2">
+
+        <!-- SCENE 1: Indoor Company Godown + Robot Boss + Workers -->
+        <div class="s1 absolute inset-0 flex flex-col items-center justify-center gap-4">
+          <div class="relative z-10 bg-[#FFFFFF] border-2 border-[#4F46E5] rounded-xl px-5 py-2.5 flex items-center gap-2.5 shadow-sm">
+            <span class="material-symbols-outlined text-[20px] text-[#EA580C]" aria-hidden="true">campaign</span>
+            <span class="text-[14px] font-semibold text-[#0F172A]">"Pack 10x Rice &amp; 5x Oil! Deliver to Sharma Kirana, MG Road!"</span>
+          </div>
+
+          <svg viewBox="0 0 680 260" class="w-full max-w-[780px] h-auto" aria-label="Inside distributor warehouse">
+            <rect x="12" y="10" width="656" height="232" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+            <line x1="12" y1="28" x2="668" y2="28" stroke="#CBD5E1" stroke-width="3"/>
+            <rect x="12" y="206" width="656" height="36" rx="4" fill="#F1F5F9"/>
+            <line x1="12" y1="206" x2="668" y2="206" stroke="#CBD5E1" stroke-width="2"/>
+
+            <line x1="185" y1="28" x2="185" y2="44" stroke="#64748B" stroke-width="2"/>
+            <polygon points="166,44 204,44 196,52 174,52" fill="#4F46E5"/>
+            <polygon points="174,52 196,52 232,206 138,206" fill="#FEF3C7" opacity="0.45"/>
+
+            <line x1="495" y1="28" x2="495" y2="44" stroke="#64748B" stroke-width="2"/>
+            <polygon points="476,44 514,44 506,52 484,52" fill="#0284C7"/>
+            <polygon points="484,52 506,52 542,206 448,206" fill="#E0F2FE" opacity="0.45"/>
+
+            <rect x="260" y="38" width="160" height="26" rx="6" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+            <text x="340" y="55" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-size="11" font-weight="700" fill="#4F46E5" letter-spacing="0.8">DISPATCH BAY · 01</text>
+
+            <rect x="34" y="64" width="5" height="142" fill="#64748B"/>
+            <rect x="126" y="64" width="5" height="142" fill="#64748B"/>
+            <rect x="34" y="108" width="97" height="5" fill="#64748B"/>
+            <rect x="34" y="156" width="97" height="5" fill="#64748B"/>
+            <rect x="44" y="80" width="34" height="28" rx="4" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <rect x="84" y="84" width="34" height="24" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.5"/>
+            <rect x="46" y="128" width="38" height="28" rx="4" fill="#FECDD3" stroke="#E11D48" stroke-width="1.5"/>
+            <rect x="90" y="132" width="28" height="24" rx="4" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.5"/>
+
+            <rect x="548" y="64" width="5" height="142" fill="#64748B"/>
+            <rect x="640" y="64" width="5" height="142" fill="#64748B"/>
+            <rect x="548" y="108" width="97" height="5" fill="#64748B"/>
+            <rect x="548" y="156" width="97" height="5" fill="#64748B"/>
+            <rect x="558" y="82" width="34" height="26" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.5"/>
+            <rect x="598" y="80" width="34" height="28" rx="4" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <rect x="560" y="128" width="32" height="28" rx="4" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1.5"/>
+            <rect x="598" y="130" width="34" height="26" rx="4" fill="#FECDD3" stroke="#E11D48" stroke-width="1.5"/>
+
+            <rect x="292" y="192" width="236" height="14" rx="5" fill="#CBD5E1"/>
+            <circle cx="310" cy="199" r="3.5" fill="#475569"/>
+            <circle cx="348" cy="199" r="3.5" fill="#475569"/>
+            <circle cx="386" cy="199" r="3.5" fill="#475569"/>
+            <circle cx="424" cy="199" r="3.5" fill="#475569"/>
+            <circle cx="462" cy="199" r="3.5" fill="#475569"/>
+            <circle cx="500" cy="199" r="3.5" fill="#475569"/>
+
+            <g transform="translate(158, 78)">
+              <line x1="32" y1="0" x2="32" y2="14" stroke="#4F46E5" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="0" r="5" fill="#F59E0B"/>
+              <rect x="8" y="14" width="48" height="34" rx="10" fill="#312E81"/>
+              <rect x="15" y="22" width="34" height="16" rx="4" fill="#0F172A"/>
+              <circle cx="24" cy="30" r="3.5" fill="#38BDF8"/>
+              <circle cx="40" cy="30" r="3.5" fill="#38BDF8"/>
+              <rect x="4" y="52" width="56" height="58" rx="12" fill="#4F46E5"/>
+              <rect x="19" y="64" width="26" height="20" rx="4" fill="#FDE68A"/>
+              <line x1="24" y1="71" x2="40" y2="71" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+              <line x1="24" y1="77" x2="35" y2="77" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+              <rect x="14" y="110" width="12" height="18" rx="4" fill="#0F172A"/>
+              <rect x="38" y="110" width="12" height="18" rx="4" fill="#0F172A"/>
+              <polygon points="60,62 90,46 90,82 60,72" fill="#EA580C"/>
+              <rect x="88" y="46" width="4" height="36" rx="2" fill="#FDBA74"/>
+              <path d="M98,52 Q112,64 98,76" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" class="wave-a"/>
+              <path d="M108,44 Q126,64 108,84" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" class="wave-b"/>
+            </g>
+
+            <g transform="translate(310, 108)">
+              <g class="worker-a">
+                <circle cx="22" cy="14" r="13" fill="#FDBA74"/>
+                <path d="M9,11 Q22,0 35,11 Z" fill="#0284C7"/>
+                <rect x="7" y="29" width="30" height="40" rx="8" fill="#0284C7"/>
+                <rect x="12" y="35" width="20" height="24" rx="3" fill="#BAE6FD"/>
+                <rect x="11" y="69" width="9" height="18" rx="3" fill="#1E293B"/>
+                <rect x="24" y="69" width="9" height="18" rx="3" fill="#1E293B"/>
+                <g class="crate-glide">
+                  <rect x="42" y="40" width="36" height="30" rx="5" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+                  <line x1="50" y1="51" x2="70" y2="51" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+                </g>
+              </g>
+            </g>
+
+            <g transform="translate(422, 108)">
+              <g class="worker-b">
+                <circle cx="22" cy="14" r="13" fill="#FDBA74"/>
+                <path d="M9,11 Q22,0 35,11 Z" fill="#E11D48"/>
+                <rect x="7" y="29" width="30" height="40" rx="8" fill="#E11D48"/>
+                <rect x="12" y="35" width="20" height="24" rx="3" fill="#FECDD3"/>
+                <rect x="11" y="69" width="9" height="18" rx="3" fill="#1E293B"/>
+                <rect x="24" y="69" width="9" height="18" rx="3" fill="#1E293B"/>
+                <rect x="44" y="44" width="38" height="26" rx="5" fill="#DDD6FE" stroke="#7C3AED" stroke-width="2"/>
+                <rect x="48" y="18" width="30" height="24" rx="5" fill="#BAE6FD" stroke="#0284C7" stroke-width="2"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- SCENE 2: Soft Shift to Customer on WhatsApp + UPI Payment -->
+        <div class="s2 absolute inset-0 flex items-center justify-center gap-10 px-8">
+          <div class="flex flex-col items-center gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
+            <svg viewBox="0 0 120 130" class="w-28 h-32" aria-label="Customer placing WhatsApp order">
+              <circle cx="60" cy="30" r="18" fill="#FDBA74"/>
+              <path d="M42,24 Q60,8 78,24 Z" fill="#F59E0B"/>
+              <rect x="30" y="52" width="60" height="60" rx="16" fill="#0284C7"/>
+              <rect x="68" y="58" width="18" height="30" rx="4" fill="#0F172A" stroke="#94A3B8" stroke-width="1.5"/>
+              <rect x="71" y="62" width="12" height="20" rx="2" fill="#F59E0B"/>
+            </svg>
+            <span class="text-[14px] font-semibold text-[#0F172A]">Sharma Ji Kirana</span>
+          </div>
+
+          <div class="flex flex-col gap-4 w-96">
+            <div class="msg-in rounded-xl bg-[#F0F9FF] border border-[#0284C7] p-4 flex items-start gap-3 shadow-sm">
+              <div class="w-9 h-9 rounded-lg bg-[#0284C7] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="text-[14px] font-semibold text-[#0F172A]">WhatsApp Order Placed</span>
+                <span class="text-[13px] text-[#334155]">"10x Basmati Rice, 5x Oil · MG Road"</span>
+              </div>
+            </div>
+
+            <div class="pay-in rounded-xl bg-[#FFFBEB] border border-[#F59E0B] p-4 flex items-center justify-between gap-3 shadow-sm">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-[#F59E0B] text-[#FFFFFF] flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="text-[14px] font-semibold text-[#0F172A]">UPI Payment Complete</span>
+                  <span class="font-mono text-[13px] text-[#B45309]">Rs. 4,250 · Confirmed</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F59E0B] text-[#FFFFFF] text-[11px] font-bold">PAID</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCENE 3: Delivery Van Enters Left-Middle, Drops Order, Exits Right -->
+        <div class="s3 absolute inset-0 flex flex-col items-center justify-center">
+          <div class="relative w-full h-64 flex items-center justify-center overflow-hidden">
+            <div class="absolute left-0 right-0 bottom-12 h-1 bg-[#CBD5E1]"></div>
+            <div class="absolute left-0 right-0 bottom-8 border-b-2 border-dashed border-[#CBD5E1]"></div>
+
+            <div class="relative z-10 flex flex-col items-center ml-72 mb-1">
+              <div class="parcel-land mb-2 w-11 h-10 rounded-lg bg-[#F59E0B] border-2 border-[#B45309] flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined text-[20px] text-[#FFFFFF]" aria-hidden="true">inventory_2</span>
+              </div>
+              <div class="px-4 py-2 rounded-xl bg-[#FFFFFF] border-2 border-[#4F46E5] flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-[18px] text-[#4F46E5]" aria-hidden="true">storefront</span>
+                <span class="text-[13px] font-semibold text-[#0F172A]">Sharma Kirana</span>
+              </div>
+            </div>
+
+            <div class="van-glide absolute left-1/2 -ml-40 bottom-12 z-20">
+              <svg viewBox="0 0 180 86" class="w-48 h-24" aria-label="Delivery van">
+                <polygon points="156,50 180,42 180,64 156,58" fill="#FDE68A" opacity="0.75"/>
+                <g class="van-body-bob">
+                  <rect x="10" y="14" width="102" height="48" rx="8" fill="#4F46E5"/>
+                  <rect x="22" y="26" width="76" height="8" rx="3" fill="#F59E0B"/>
+                  <rect x="22" y="38" width="52" height="5" rx="2" fill="#BAE6FD"/>
+                  <path d="M112,26 L142,26 L158,42 L158,62 L112,62 Z" fill="#F59E0B"/>
+                  <polygon points="118,31 138,31 150,43 118,43" fill="#FFFFFF"/>
+                  <rect x="154" y="50" width="5" height="6" rx="2" fill="#FEF08A"/>
+                </g>
+                <g class="wheel-rot">
+                  <circle cx="40" cy="64" r="11" fill="#0F172A" stroke="#CBD5E1" stroke-width="2"/>
+                  <circle cx="40" cy="64" r="4" fill="#38BDF8"/>
+                </g>
+                <g class="wheel-rot">
+                  <circle cx="132" cy="64" r="11" fill="#0F172A" stroke="#CBD5E1" stroke-width="2"/>
+                  <circle cx="132" cy="64" r="4" fill="#38BDF8"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <span class="text-[13px] font-medium text-[#64748B]">Order delivered — opening Order Desk workspace...</span>
+        </div>
+
+        <!-- SCENE 4: App Workspace Opens -->
+        <div class="s4 absolute inset-0 flex items-center justify-center">
+          <div class="w-full max-w-2xl rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] p-6 flex flex-col gap-5 shadow-md">
+            <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#4F46E5]"></span>
+                <span class="font-headline text-[18px] text-[#0F172A]">Inbox / Simulator · Live Workspace</span>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-[#EEF2FF] text-[#4F46E5] text-[12px] font-semibold">ORD-1042 Delivered</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex flex-col">
+                <span class="text-[12px] text-[#64748B]">Orders Today</span>
+                <span class="font-headline text-[26px] text-[#0F172A] tabular-nums">1</span>
+              </div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex flex-col">
+                <span class="text-[12px] text-[#64748B]">Money Received</span>
+                <span class="font-headline text-[26px] text-[#D97706] tabular-nums">Rs. 4,250</span>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <span class="text-[13px] text-[#475569]">Sharma Ji Kirana · 10x Rice, 5x Oil · Paid via UPI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCENE 5: Welcome Gesture & Welcome to Order Desk -->
+        <div class="s5 absolute inset-0 flex flex-col items-center justify-center gap-5">
+          <div class="relative flex items-center justify-center">
+            <svg viewBox="0 0 180 150" class="w-44 h-36" aria-label="Friendly welcome gesture">
+              <circle cx="90" cy="78" r="62" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="2"/>
+              <line x1="90" y1="22" x2="90" y2="34" stroke="#4F46E5" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="90" cy="20" r="5" fill="#F59E0B"/>
+              <rect x="62" y="34" width="56" height="38" rx="12" fill="#312E81"/>
+              <rect x="70" y="42" width="40" height="20" rx="6" fill="#0F172A"/>
+              <circle cx="81" cy="51" r="3.5" fill="#38BDF8"/>
+              <circle cx="99" cy="51" r="3.5" fill="#38BDF8"/>
+              <path d="M84,57 Q90,62 96,57" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+              <rect x="58" y="76" width="64" height="50" rx="14" fill="#4F46E5"/>
+              <rect x="76" y="90" width="28" height="20" rx="6" fill="#FDE68A"/>
+              <path d="M84,100 L88,104 L96,95" fill="none" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="44" y="84" width="12" height="30" rx="6" fill="#312E81"/>
+              <g class="wave-hand">
+                <rect x="124" y="64" width="12" height="32" rx="6" fill="#312E81"/>
+                <circle cx="130" cy="60" r="8" fill="#F59E0B"/>
+              </g>
+              <circle cx="34" cy="46" r="3.5" fill="#F59E0B"/>
+              <circle cx="148" cy="42" r="4" fill="#0284C7"/>
+              <circle cx="152" cy="94" r="3" fill="#E11D48"/>
+            </svg>
+          </div>
+
+          <div class="flex flex-col items-center gap-1.5 text-center">
+            <h1 class="font-headline text-[32px] leading-tight text-[#0F172A]">Welcome to Order Desk</h1>
+            <p class="text-[14px] text-[#64748B]">Your distributor workspace is ready</p>
+          </div>
+        </div>
+
+      </div>
+  </div>
+
+  <script>
+    function replayStory() {
+      var stage = document.getElementById('story-stage');
+      if (!stage) return;
+      var els = stage.querySelectorAll('.s1, .s2, .s3, .s4, .s5, .van-glide, .parcel-land, .msg-in, .pay-in');
+      els.forEach(function (el) {
+        el.style.animation = 'none';
+        el.offsetHeight;
+        el.style.animation = '';
+      });
+    }
+    function skipToApp() {
+      var stage = document.getElementById('story-stage');
+      if (!stage) return;
+      stage.querySelectorAll('.s1, .s2, .s3, .s4').forEach(function (el) {
+        el.style.animation = 'none';
+        el.style.opacity = '0';
+      });
+      var s5 = stage.querySelector('.s5');
+      if (s5) {
+        s5.style.animation = 'none';
+        s5.style.opacity = '1';
+        s5.style.transform = 'translateY(0) scale(1)';
+      }
+    }
+  </script>
+</body>
+</html>
