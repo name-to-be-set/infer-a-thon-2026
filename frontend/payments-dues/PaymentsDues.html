@@ -146,112 +146,122 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <script>
+    (function(){
+      var html = document.documentElement;
+      var saved = localStorage.getItem('theme');
+      var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && systemDark)) {
+        html.classList.add('dark');
+      }
+    })();
+  </script>
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased">
-  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Persistent Left Sidebar (Shell Parity) -->
-    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
       <div class="flex flex-col gap-gutter-lg">
         <div class="flex items-center gap-gutter-sm px-gutter-xs">
           <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
           </div>
           <div class="flex flex-col">
-            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Order Desk</span>
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Order Desk</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
           </div>
         </div>
 
-        <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+        <div class="rounded bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
           <div class="flex flex-col">
-            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Your workspace</span>
-            <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Shop operations</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Your workspace</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface dark:text-dark-on-surface">Shop operations</span>
           </div>
-          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          <span class="material-symbols-outlined text-title-md text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
         </div>
 
         <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
-          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace</span>
+          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Workspace</span>
 
-          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../inbox-simulator/InboxSimulator.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Inbox / Simulator</span>
           </a>
 
-          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../order-tracker/OrderTracker.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Order Tracker</span>
           </a>
 
-          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../daily-summary/DailySummary.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Daily Summary</span>
           </a>
 
-          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../khata-ledger/KhataLedger.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Khata Ledger</span>
           </a>
 
-          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../approval-queue/ApprovalQueue.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Approval Queue</span>
           </a>
 
-          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../stock-manager/StockManager.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Stock Manager</span>
           </a>
 
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-light-secondary-container text-light-on-secondary-container transition-colors duration-state-change ease-state-change">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
             <span data-design-text-token="label-lg" class="font-body text-label-lg">Payments &amp; Dues</span>
           </a>
 
-          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../audit-log/AuditLog.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Audit Log</span>
           </a>
 
-          <a href="../config-metrics/ConfigMetrics.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <a href="../config-metrics/ConfigMetrics.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
             <span data-design-text-token="body-md" class="font-body text-body-md">Config &amp; Metrics</span>
           </a>
         </nav>
 
-        <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace status</span>
+        <div class="rounded-md bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Workspace status</span>
           <div class="grid grid-cols-2 gap-gutter-sm">
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">12</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Orders</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">12</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Orders</span>
             </div>
             <div class="flex flex-col">
-              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">2</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Pending</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">2</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Pending</span>
             </div>
           </div>
-          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant">
             <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
-            <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Stock OK</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Stock OK</span>
           </div>
         </div>
       </div>
 
-      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
-        <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Order Desk</span>
-        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">A clearer way to manage orders.</span>
+      <div class="pt-gutter-md border-t border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Order Desk</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">A clearer way to manage orders.</span>
       </div>
     </aside>
 
     <!-- Main Workspace Column -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="h-14 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <header class="h-14 border-b border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Workspace</span>
-          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">/</span>
-          <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Payments &amp; Dues</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Workspace</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">/</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface dark:text-dark-on-surface">Payments &amp; Dues</span>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
           <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
@@ -263,8 +273,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">Payments &amp; Dues</h1>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Verify incoming UPI webhooks, review pending payment screenshots, and track overdue invoices.</p>
+            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">Payments &amp; Dues</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Verify incoming UPI webhooks, review pending payment screenshots, and track overdue invoices.</p>
           </div>
           <a href="../inbox-simulator/InboxSimulator.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
@@ -274,81 +284,81 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- 3 KPI Cards -->
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-lg items-stretch">
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Verified Receipts (7d)</span>
-              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-primary tabular-nums">Rs. 26,400</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">9 confirmed UPI webhooks</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Verified Receipts (7d)</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">Rs. 26,400</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">9 confirmed UPI webhooks</span>
             </div>
             <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
             </span>
           </article>
 
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Unverified Attempts</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Unverified Attempts</span>
               <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-warning tabular-nums">Rs. 4,250</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">1 pending webhook match</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">1 pending webhook match</span>
             </div>
             <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-warning-container text-on-warning-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hourglass_top</span>
             </span>
           </article>
 
-          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+          <article class="h-full bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Overdue Dues</span>
-              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-error tabular-nums">Rs. 8,000</span>
-              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">1 shop past due date</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Overdue Dues</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-error dark:text-dark-error tabular-nums">Rs. 8,000</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">1 shop past due date</span>
             </div>
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container text-light-on-error-container shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container shrink-0">
               <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
             </span>
           </article>
         </section>
 
         <!-- Payment Transactions Table -->
-        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <section class="bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-light-on-surface">Recent payment activity</h2>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Pending entries require a matching payment-provider webhook before marking as paid.</p>
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-light-on-surface dark:text-dark-on-surface">Recent payment activity</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">Pending entries require a matching payment-provider webhook before marking as paid.</p>
             </div>
           </header>
 
-          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-light-outline-variant bg-light-surface-container-lowest">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-lowest dark:bg-dark-surface-container-lowest">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <thead class="bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline dark:border-dark-outline-variant dark:border-dark-outline-variant">
                 <tr>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">UPI Ref</span></th>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Order ID</span></th>
-                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Verification</span></th>
-                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Amount</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">UPI Ref</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Order ID</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Verification</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant"><span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Amount</span></th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-light-outline-variant">
-                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">UPI409821774</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Sharma Ji Kirana</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">ORD-1042</span></td>
+                <tr class="hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">UPI409821774</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Sharma Ji Kirana</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">ORD-1042</span></td>
                   <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-body text-label-md">Pending Webhook</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">Rs. 4,250</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Rs. 4,250</span></td>
                 </tr>
-                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">UPI409810332</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Gupta General Store</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">ORD-1038</span></td>
+                <tr class="hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">UPI409810332</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Gupta General Store</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">ORD-1038</span></td>
                   <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-md">Verified Paid</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">Rs. 6,800</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Rs. 6,800</span></td>
                 </tr>
-                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">UPI409799105</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Verma Traders</span></td>
-                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">ORD-1035</span></td>
+                <tr class="hover:bg-light-surface dark:bg-dark-surface-container dark:bg-dark-surface-container-low dark:bg-dark-surface-container-low transition-colors duration-state-change ease-state-change">
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">UPI409799105</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Verma Traders</span></td>
+                  <td class="px-4 py-3"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface-variant dark:text-dark-on-surface-variant">ORD-1035</span></td>
                   <td class="px-4 py-3"><span data-design-text-token="label-md" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-body text-label-md">Verified Paid</span></td>
-                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">Rs. 11,200</span></td>
+                  <td class="px-4 py-3 text-right"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Rs. 11,200</span></td>
                 </tr>
               </tbody>
             </table>

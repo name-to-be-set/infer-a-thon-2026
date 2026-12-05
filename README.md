@@ -9,15 +9,13 @@ computes a real delivery plan from actual stock, handles payment/khata splits,
 and replies — every number in every reply comes from the database, never hard-coded.
 Anything that commits money waits for the shopkeeper's approval first.
 
-## Live link (Render) — to be deployed
+## Live link (Render) — https://orderdesk-dashboard.onrender.com/
 
 Deploy with the Render Blueprint (`render.yaml`) — it creates `orderdesk-api`
 (FastAPI) and `orderdesk-dashboard` (Streamlit) in one click. Render assigns the
 exact URLs after you Apply the blueprint (free tier hostnames look like
 `https://<name>-xw52.onrender.com`).
 
-> Render free tier sleeps after ~15 min of inactivity. The first request wakes the
-> services (30-60 s). If the dashboard says "Backend not reachable", refresh once.
 
 See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 `API_BASE_URL` must be set as Render environment variables — never committed.
