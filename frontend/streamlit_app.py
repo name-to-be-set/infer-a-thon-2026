@@ -175,9 +175,9 @@ section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !importan
 /* Page heading */
 .page-head {margin: 16px 0 24px 0;}
 .page-head h1 {
-  font-size: 28px; font-weight: 600; color: #111827; margin: 0 0 6px 0; letter-spacing: -0.5px;
+  font-size: 28px; font-weight: 600; color: #E7E9EA; margin: 0 0 6px 0; letter-spacing: -0.5px;
 }
-.page-head p {font-size: 13px; color: #6B7280; margin: 0;}
+.page-head p {font-size: 13px; color: #9CA3AF; margin: 0;}
 .how-it-works {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 10px 14px; border: 1px solid #DFE4E9; border-radius: 8px;
@@ -475,6 +475,27 @@ if not _anim_done:
         </script>
         """
         _anim_html = _anim_html.replace("</body>", _auto_advance + "</body>")
+        # Force the animation splash to fill the full desktop viewport
+        st.markdown(
+            """
+            <style>
+            /* Full-screen animation container */
+            section[data-testid="stVerticalBlock"] > div:first-child > div > div {
+                max-width: none !important;
+                width: 100vw !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            section[data-testid="stVerticalBlock"] > div:first-child {
+                max-width: none !important;
+                width: 100vw !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
         st.components.v1.html(_anim_html, height=900, scrolling=False)
         st.stop()
     # If animation file is missing, fall through to the app directly
