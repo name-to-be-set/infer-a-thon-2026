@@ -136,9 +136,22 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"],
 section[data-testid="stSidebar"] .stRadio,
 section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
 
+/* Ensure sidebar is visible and has proper width */
+section[data-testid="stSidebar"] {
+  width: 280px !important;
+  min-width: 280px !important;
+  display: block !important;
+  visibility: visible !important;
+}
+section[data-testid="stSidebar"] > div {
+  width: 280px !important;
+  min-width: 280px !important;
+  padding: 0 !important;
+}
+
 /* ── Main content layout ─────────────────────────────────────────────────── */
-.main-wrap {max-width: 1200px; margin: 0 auto; padding: 0 16px 24px 16px;}
-.block-container {padding-top: 1rem !important; max-width: 1200px !important;}
+.main-wrap {max-width: none !important; margin: 0 !important; padding: 0 16px 24px 16px; width: 100% !important;}
+.block-container {padding-top: 1rem !important; max-width: none !important; width: 100% !important;}
 
 /* ── Streamlit component overrides for dark theme ────────────────────────── */
 .stTabs [data-baseweb="tab-list"] {background: transparent !important; gap: 8px;}

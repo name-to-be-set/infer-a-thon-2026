@@ -575,37 +575,41 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
             buyer_name = matched_customer.name if matched_customer else (
                 order.buyer_raw or "valued customer"
             )
-            reply_text = reply.compose_reply(
-                decision_status=dec.status,
-                reasons=dec.reasons,
-                filled_items=[
-                    {
-                        "name": item.name,
-                        "sku": item.sku,
-                        "qty_to_fill": item.qty_to_fill,
-                        "qty_requested": item.qty_requested,
-                        "qty_pending": item.qty_pending,
-                        "unit_price": item.unit_price,
-                    }
-                    for item in dec.filled
-                ],
-                pending_items=[
-                    {
-                        "name": item.name,
-                        "sku": item.sku,
-                        "qty_requested": item.qty_requested,
-                        "qty_pending": item.qty_pending,
-                        "unit_price": item.unit_price,
-                    }
-                    for item in dec.pending
-                ],
-                ask_fields=dec.ask_fields,
-                buyer_name=buyer_name,
-                language=order.source_language,
-                total_value=dec.total_value,
-                session=session,
-                order_id=order_id,
-            )
+            try:
+                reply_text = reply.compose_reply(
+                    decision_status=dec.status,
+                    reasons=dec.reasons,
+                    filled_items=[
+                        {
+                            "name": item.name,
+                            "sku": item.sku,
+                            "qty_to_fill": item.qty_to_fill,
+                            "qty_requested": item.qty_requested,
+                            "qty_pending": item.qty_pending,
+                            "unit_price": item.unit_price,
+                        }
+                        for item in dec.filled
+                    ],
+                    pending_items=[
+                        {
+                            "name": item.name,
+                            "sku": item.sku,
+                            "qty_requested": item.qty_requested,
+                            "qty_pending": item.qty_pending,
+                            "unit_price": item.unit_price,
+                        }
+                        for item in dec.pending
+                    ],
+                    ask_fields=dec.ask_fields,
+                    buyer_name=buyer_name,
+                    language=order.source_language,
+                    total_value=dec.total_value,
+                    session=session,
+                    order_id=order_id,
+                )
+            except Exception as _e:
+                logger.warning(f"Reply composition failed for {order_id}: {_e}; using neutral reply")
+                reply_text = reply.neutral_safe_reply(buyer_name, order.source_language)
 
             # ── STEP 8: GUARD ─────────────────────────────────────────────────
             guard_result = guard.check(reply_text, order_context=dec.status)
@@ -633,13 +637,15 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
                           output_summary=f"guard={guard_result.verdict} prob={guard_result.prob_unsafe}")
 
         except Exception as e:
-            logger.exception(f"Pipeline error for {order_id}: {e}")
+            err_type = type(e).__name__
+            err_msg = str(e) or err_type
+            logger.exception(f"Pipeline error for {order_id}: {err_type}: {err_msg}")
             order.status = OrderStatus.cancelled
-            order.decision_reasons = json.dumps([f"Pipeline error: {str(e)}"])
+            order.decision_reasons = json.dumps([f"Pipeline error: {err_type}: {err_msg}"])
             session.add(order)
             session.commit()
             audit_svc.log(session, "pipeline_error", order_id=order_id,
-                          success=False, error_message=str(e))
+                          success=False, error_message=f"{err_type}: {err_msg}")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
