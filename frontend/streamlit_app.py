@@ -475,7 +475,7 @@ if not _anim_done:
         </script>
         """
         _anim_html = _anim_html.replace("</body>", _auto_advance + "</body>")
-        st.components.v1.html(_anim_html, height=660, scrolling=False)
+        st.components.v1.html(_anim_html, height=900, scrolling=False)
         st.stop()
     # If animation file is missing, fall through to the app directly
 
