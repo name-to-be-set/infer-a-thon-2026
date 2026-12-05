@@ -1,4 +1,7 @@
 /* ── Dark theme overrides (Order Desk) ────────────────────────────────────── */
+/* Hide Streamlit chrome */
+#MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
+
 .stApp {
   background: #101412 !important;
   color: #E0E3DF !important;
@@ -106,8 +109,11 @@ section[data-testid="stSidebar"] .stRadio,
 section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
 
 /* ── Main content layout ─────────────────────────────────────────────────── */
-.main-wrap {max-width: none !important; margin: 0 !important; padding: 0 16px 24px 16px; width: 100% !important;}
-.block-container {padding-top: 1rem !important; max-width: none !important; width: 100% !important;}
+.main-wrap {max-width: none !important; margin: 0 !important; padding: 0 16px 24px 16px !important; width: 100% !important;}
+.block-container {padding-top: 1rem !important; max-width: none !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important;}
+section[data-testid="stVerticalBlock"] {width: 100% !important; max-width: none !important;}
+section[data-testid="stVerticalBlock"] > div {width: 100% !important; max-width: none !important;}
+section[data-testid="stMain"] {display: block !important; visibility: visible !important; min-height: 100vh !important;}
 
 /* ── Component overrides ─────────────────────────────────────────────────── */
 .stTabs [data-baseweb="tab-list"] {background: transparent !important; gap: 8px;}
@@ -332,3 +338,46 @@ section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !importan
   width: auto !important;
 }
 .stButton > button:hover {background: #0B6B50 !important;}
+
+/* ── Font balancing ── */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .stApp {
+  font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Alata", "Instrument Sans", sans-serif !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+
+h1 { font-size: 28px !important; }
+h2 { font-size: 22px !important; }
+h3 { font-size: 18px !important; }
+h4 { font-size: 16px !important; }
+h5 { font-size: 14px !important; }
+h6 { font-size: 12px !important; }
+
+p, span, div, label, input, button, select, textarea {
+  font-family: "Instrument Sans", sans-serif !important;
+}
+
+/* ── Sidebar toggle (collapsed state) ── */
+section[data-testid="stSidebar"][data-collapsed="true"],
+section[data-testid="stSidebar"].collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+}
+section[data-testid="stSidebar"][data-collapsed="true"] > div,
+section[data-testid="stSidebar"].collapsed > div {
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+/* When sidebar collapsed, main content expands full width */
+section[data-testid="stSidebar"][data-collapsed="true"] ~ section[data-testid="stMain"],
+section[data-testid="stSidebar"].collapsed ~ section[data-testid="stMain"] {
+  margin-left: 0 !important;
+  width: 100vw !important;
+}

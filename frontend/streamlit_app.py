@@ -40,6 +40,20 @@ st.set_page_config(
 # ── Theme ─────────────────────────────────────────────────────────────────────
 load_css(get_theme())
 
+# ── New session: clear all state on each fresh browser load ───────────────────
+if "session_id" not in st.session_state:
+    # First time this session loads - reset everything
+    import uuid as _uuid
+    st.session_state["session_id"] = str(_uuid.uuid4())
+    # Clear any leftover state from previous sessions
+    for _key in list(st.session_state.keys()):
+        if _key not in ("session_id", "theme"):
+            del st.session_state[_key]
+    st.session_state["page"] = "📥 Inbox / Simulator"
+    st.session_state["cache_key"] = 0
+    st.session_state["last_order_id"] = None
+    st.session_state["eval_results"] = None
+
 # ── Status badge styling ──────────────────────────────────────────────────────
 STATUS_COLORS = {
     "received":          "#808080",
@@ -158,32 +172,40 @@ if not _anim_done:
         st.markdown(
             """
             <style>
-            /* Full-screen animation container */
+            /* Hide Streamlit chrome during animation */
+            #MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
+            /* Force full-screen iframe container */
             section[data-testid="stVerticalBlock"] > div:first-child > div > div {
                 max-width: none !important;
                 width: 100vw !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                height: 100vh !important;
             }
             section[data-testid="stVerticalBlock"] > div:first-child {
                 max-width: none !important;
                 width: 100vw !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                height: 100vh !important;
             }
+            div[data-testid="stVerticalBlock"] {padding: 0 !important; margin: 0 !important;}
+            iframe {width: 100vw !important; height: 100vh !important; border: none !important;}
             </style>
             """,
             unsafe_allow_html=True,
         )
-        st.components.v1.html(_anim_html, height=900, scrolling=False)
+        st.components.v1.html(_anim_html, height=2000, scrolling=False)
         st.stop()
     # If animation file is missing, fall through to the app directly
 
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
-# Track current page in session state
+# Track current page and sidebar state in session state
 if "page" not in st.session_state:
     st.session_state["page"] = "📥 Inbox / Simulator"
+if "sidebar_collapsed" not in st.session_state:
+    st.session_state["sidebar_collapsed"] = False
 
 def _nav(label: str):
     if st.button(label, key=f"nav_{label}", use_container_width=True):
@@ -191,6 +213,13 @@ def _nav(label: str):
         st.rerun()
 
 with st.sidebar:
+    # ── Sidebar toggle arrow ──
+    if st.button("◀" if not st.session_state["sidebar_collapsed"] else "▶", key="sidebar_toggle", use_container_width=True):
+        st.session_state["sidebar_collapsed"] = not st.session_state["sidebar_collapsed"]
+        st.rerun()
+
+    st.divider()
+
     # ── Brand (Image 2) ──
     st.markdown(
         """
@@ -1258,6 +1287,8 @@ elif st.session_state["page"] == "📊 Daily Summary":
 
     if not summary:
         st.error("Could not load daily summary. Is the API running?")
+    elif int(summary.get("orders", 0) or 0) == 0 and len(customers) == 0:
+        st.info("📭 No orders till today. Start by sending a message from the Inbox / Simulator.")
     else:
         # Build khata table rows from live customer data
         khata_rows = ""
