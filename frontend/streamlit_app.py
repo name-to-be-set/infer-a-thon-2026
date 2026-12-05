@@ -140,6 +140,38 @@ section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !importan
 .main-wrap {max-width: 1200px; margin: 0 auto; padding: 0 16px 24px 16px;}
 .block-container {padding-top: 1rem !important; max-width: 1200px !important;}
 
+/* ── Streamlit component overrides for dark theme ────────────────────────── */
+.stTabs [data-baseweb="tab-list"] {background: transparent !important; gap: 8px;}
+.stTabs [data-baseweb="tab"] {
+  background: transparent !important; color: #6B7280 !important;
+  border-radius: 6px !important; padding: 8px 16px !important;
+  font-size: 13px !important; font-weight: 500 !important;
+}
+.stTabs [aria-selected="true"] {
+  background: #D1FAE5 !important; color: #065F46 !important;
+}
+.streamlit-expanderHeader {
+  background: #F3F4F6 !important; border: 1px solid #E5E7EB !important;
+  border-radius: 8px !important; color: #111827 !important;
+  font-weight: 600 !important; font-size: 14px !important;
+}
+.streamlit-expanderContent {
+  border: 1px solid #E5E7EB !important; border-top: none !important;
+  border-radius: 0 0 8px 8px !important;
+}
+.stDataFrame [data-testid="stTable"] th,
+.stDataFrame thead th {
+  background: #F7F9FA !important; color: #6B7280 !important;
+  font-size: 11px !important; font-weight: 600 !important;
+  text-transform: uppercase !important; letter-spacing: 0.05em !important;
+}
+.stAlert {background: #FFFFFF !important; border: 1px solid #E2E7EB !important; border-radius: 8px !important; color: #111827 !important;}
+.stAlert > div {color: #111827 !important;}
+.stSuccess {border-left: 4px solid #137D69 !important;}
+.stError {border-left: 4px solid #D0021B !important;}
+.stWarning {border-left: 4px solid #F5A623 !important;}
+.stInfo {border-left: 4px solid #4A90D9 !important;}
+
 /* Page heading */
 .page-head {margin: 16px 0 24px 0;}
 .page-head h1 {
@@ -849,7 +881,16 @@ if st.session_state["page"] == "📥 Inbox / Simulator":
 # PAGE 2: ORDER TRACKER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📋 Order Tracker":
-    st.header("📋 Order Tracker")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>📋 Order Tracker</h1>
+          <p>Track every order, its status, and delivery timeline.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     # Filters
     col1, col2, col3 = st.columns(3)
@@ -990,13 +1031,22 @@ elif st.session_state["page"] == "📋 Order Tracker":
                     elif not delivery:
                         st.caption("No delivery assigned yet.")
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 3: APPROVAL QUEUE
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "✅ Approval Queue":
-    st.header("✅ Approval Queue")
-    st.caption("Every order that commits money waits here for your decision.")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>✅ Approval Queue</h1>
+          <p>Every order that commits money waits here for your decision.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     queue = api_get("/approvals") or []
 
@@ -1129,15 +1179,25 @@ elif st.session_state["page"] == "✅ Approval Queue":
                 st.rerun()
 
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 4: STOCK MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📦 Stock Manager":
-    st.header("📦 Stock Manager")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>📦 Stock Manager</h1>
+          <p>Real-time stock levels, restocking, and movement history.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     tab_live, tab_restock, tab_history = st.tabs(["📊 Live Stock", "➕ Add Restock", "📜 History"])
 
     with tab_live:
+        st.markdown('<div class="card">', unsafe_allow_html=True)
         stock_data = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         if not stock_data:
             st.error("Could not load stock data. Is the API running?")
@@ -1188,7 +1248,9 @@ elif st.session_state["page"] == "📦 Stock Manager":
                 fig.update_layout(xaxis_tickangle=-45, height=350)
                 st.plotly_chart(fig, use_container_width=True)
 
+        st.markdown('</div>', unsafe_allow_html=True)  # close tab_live card
     with tab_restock:
+        st.markdown('<div class="card">', unsafe_allow_html=True)
         st.subheader("⚠️ Low Stock → Draft Supplier Order")
         low_items = cached_get(
             "/stock/low-stock", {}, cache_key=st.session_state["cache_key"]
@@ -1256,7 +1318,9 @@ elif st.session_state["page"] == "📦 Stock Manager":
             else:
                 st.error(str(resp))
 
+        st.markdown('</div>', unsafe_allow_html=True)  # close tab_restock card
     with tab_history:
+        st.markdown('<div class="card">', unsafe_allow_html=True)
         st.subheader("Stock Event History")
         stock_data_h = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
         sku_filter = st.selectbox(
@@ -1288,12 +1352,22 @@ elif st.session_state["page"] == "📦 Stock Manager":
         else:
             st.info("No stock history yet.")
 
+        st.markdown('</div>', unsafe_allow_html=True)  # close tab_history card
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 5: PAYMENTS & DUES
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "💰 Payments & Dues":
-    st.header("💰 Payments & Dues — Customer Ledger")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>💰 Payments & Dues</h1>
+          <p>Customer ledger, overdue alerts, and payment tracking.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
 
@@ -1446,68 +1520,371 @@ elif st.session_state["page"] == "💰 Payments & Dues":
             fig.update_layout(title=f"Credit: {selected_cust}", height=300)
             st.plotly_chart(fig, use_container_width=True)
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 5.5: DAILY SUMMARY
+# ==============================================================================
 elif st.session_state["page"] == "📊 Daily Summary":
-    st.header("📊 Daily Summary")
-    st.caption("Today's business snapshot — orders, money received, khata outstanding, low stock.")
-
     summary = cached_get("/api/daily-summary", cache_key=st.session_state["cache_key"])
+    customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
+
     if not summary:
         st.error("Could not load daily summary. Is the API running?")
     else:
-        # Key metrics
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Orders Today", summary.get("orders", 0))
-        c2.metric("Order Value", f"Rs. {summary.get('order_value', 0):.0f}")
-        c3.metric("Money Received", f"Rs. {summary.get('money_received', 0):.0f}")
-        c4.metric("Khata Outstanding", f"Rs. {summary.get('khata_outstanding', 0):.0f}")
+        # Build khata table rows from live customer data
+        khata_rows = ""
+        for c in customers:
+            name = c.get("name", "Unknown shop")
+            outstanding = float(c.get("outstanding", 0))
+            overdue = float(c.get("overdue_amount", 0))
+            overdue_days = int(c.get("overdue_days", 0))
+            if overdue_days > 0:
+                badge = (
+                    '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full '
+                    'bg-warning-container text-on-warning-container font-body text-label-md">'
+                    f"Overdue · {overdue_days}d</span>"
+                )
+                overdue_cell = (
+                    f'<span class="font-body text-body-md text-warning tabular-nums">'
+                    f"Rs. {overdue:,.0f}</span>"
+                )
+            else:
+                badge = (
+                    '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full '
+                    'bg-success-container text-on-success-container font-body text-label-md">'
+                    "Within terms</span>"
+                )
+                overdue_cell = (
+                    '<span class="font-body text-body-md text-light-on-surface-variant tabular-nums">'
+                    "Rs. 0</span>"
+                )
+            khata_rows += (
+                '<tr class="hover:bg-light-surface-container-low transition-colors '
+                'duration-state-change ease-state-change">'
+                f'<td class="px-4 py-3"><span class="font-body text-body-md text-light-on-surface">{name}</span></td>'
+                f'<td class="px-4 py-3">{badge}</td>'
+                f'<td class="px-4 py-3 text-right"><span class="font-body text-body-md text-light-on-surface tabular-nums">Rs. {outstanding:,.0f}</span></td>'
+                f'<td class="px-4 py-3 text-right">{overdue_cell}</td>'
+                "</tr>"
+            )
+        if not khata_rows:
+            khata_rows = (
+                '<tr><td class="px-4 py-3 text-center text-light-on-surface-variant" colspan="4">'
+                "No customer data available.</td></tr>"
+            )
 
-        c5, c6 = st.columns(2)
-        c5.metric("Overdue Amount", f"Rs. {summary.get('overdue_amount', 0):.0f}")
-        c6.metric("Low-Stock SKUs", summary.get("low_stock_count", 0))
+        date_label = str(summary.get("date", "—"))
 
-        st.divider()
+        html = """<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Summary — Order Desk</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;}</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row bg-light-surface">
+    <!-- Sidebar (Shell Parity) -->
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-screen bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-light-on-surface">Order Desk</span>
+            <span class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
+          </div>
+        </div>
+        <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col">
+            <span class="font-body text-label-sm text-light-on-surface-variant">Your workspace</span>
+            <span class="font-body text-label-lg text-light-on-surface">Shop operations</span>
+          </div>
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+        </div>
+        <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
+          <span class="px-3 pb-gutter-xs font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
+            <span class="font-body text-body-md">Inbox / Simulator</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md">Order Tracker</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-light-secondary-container text-light-on-secondary-container transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span class="font-body text-label-lg">Daily Summary</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+            <span class="font-body text-body-md">Khata Ledger</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-md">Approval Queue</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
+            <span class="font-body text-body-md">Stock Manager</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md">Payments &amp; Dues</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span class="font-body text-body-md">Audit Log</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+            <span class="font-body text-body-md">Config &amp; Metrics</span>
+          </a>
+        </nav>
+        <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <span class="font-body text-label-sm text-light-on-surface-variant uppercase tracking-wider">Workspace status</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums">[[ORDERS_TODAY]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Orders</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums">[[PENDING_COUNT]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Pending</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-body text-label-md text-light-on-surface">Stock OK</span>
+          </div>
+        </div>
+      </div>
+      <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-body text-label-md text-light-on-surface">Order Desk</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">A clearer way to manage orders.</span>
+      </div>
+    </aside>
 
-        # Low stock items table
-        low_stock = summary.get("low_stock_items", [])
-        if low_stock:
-            st.subheader("⚠️ Low Stock Items — Needs Restock")
-            df_low = pd.DataFrame(low_stock)
-            display_cols = ["sku", "name", "current_stock", "low_stock_threshold", "shortage", "status"]
-            display_cols = [c for c in display_cols if c in df_low.columns]
-            st.dataframe(df_low[display_cols], use_container_width=True, hide_index=True)
-        else:
-            st.success("✅ No low-stock items today.")
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-14 border-b border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-body text-body-sm text-light-on-surface-variant">Workspace</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">/</span>
+          <span class="font-body text-label-lg text-light-on-surface">Daily Summary</span>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
+          <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+          <span class="font-body text-label-md">Simulation mode</span>
+        </span>
+      </header>
 
-        st.divider()
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Page Heading -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">Daily Summary</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Today&#39;s business snapshot across orders, money received, khata outstanding, and stock health.</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">calendar_today</span>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">[[DATE]]</span>
+            </span>
+          </div>
+        </section>
 
-        # Date
-        st.caption(f"Date: {summary.get('date', '—')}")
+        <!-- Illustrated Snapshot Banner -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div class="lg:col-span-7 p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-success-container text-on-success-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+                <span class="font-body text-label-md">No low-stock items today</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Shop operations are clear and stocked</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant max-w-prose text-pretty">All inventory SKUs are above reorder levels. Focus today on following up [[OVERDUE_LABEL]] in overdue khata balances.</p>
+            </div>
+          </div>
+          <div class="lg:col-span-5 bg-light-surface-container-low p-gutter-md flex items-center justify-center border-t lg:border-t-0 lg:border-l border-light-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDyj8VyQcx_c5X7pKspI1L959Tw4t2H72frS_YKzQCsRBltq2JvFjcewDDnHH2kALWu2KO0Yz-8G1B06hvk1GZ-Xmg-aotHrKDBYeGZdHRxLIPVKEwE56J7LOxS6x2EOMSPP5SuV2j7wLO3DCSypkjjhX6O_q7x__hDSRgxXR8k4ZiwHRepAjfTDwOexXptJWVelpXPT-bHtwENT0AuetmZOZPSAbYjLGyoSnexSXXRGigqxZRtimKXe36VbG0" alt="Daily business ledger and inventory illustration" class="w-full h-40 object-cover rounded">
+          </div>
+        </section>
+
+        <!-- 6-Metric Grid -->
+        <section aria-label="Daily business metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Orders Today</span>
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[ORDERS_TODAY]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Awaiting today&#39;s first order</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-secondary-container text-light-on-secondary-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+            </span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Order Value</span>
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[ORDER_VALUE]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Gross confirmed value</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">currency_rupee</span>
+            </span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Money Received</span>
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[MONEY_RECEIVED]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Verified UPI &amp; cash</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">payments</span>
+            </span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Khata Outstanding</span>
+              <span class="font-headline text-headline-lg text-light-on-surface tabular-nums">[[KHATA_OUTSTANDING]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Across active buyer accounts</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span>
+            </span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Overdue Amount</span>
+              <span class="font-headline text-headline-lg text-warning tabular-nums">[[OVERDUE_AMOUNT]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Past due date — follow up</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-warning-container text-on-warning-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notification_important</span>
+            </span>
+          </article>
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Low-Stock SKUs</span>
+              <span class="font-headline text-headline-lg text-light-primary tabular-nums">[[LOW_STOCK_COUNT]]</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">All items above reorder threshold</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+            </span>
+          </article>
+        </section>
+
+        <!-- Khata & Overdue Highlights Table -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-body text-title-lg text-light-on-surface">Khata &amp; overdue highlights</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Accounts contributing to today&#39;s outstanding balance.</p>
+            </div>
+            <button class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors">
+              <span class="font-body text-label-lg">Open Khata Ledger</span>
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </button>
+          </header>
+          <div class="w-full overflow-x-auto rounded border border-light-outline-variant bg-light-surface-container-lowest">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span></th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Due Status</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Outstanding</span></th>
+                  <th scope="col" class="px-4 py-3 text-right text-light-on-surface-variant"><span class="font-body text-label-sm uppercase tracking-wider">Overdue</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                [[KHATA_ROWS]]
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body></html>"""
+
+        # Inject live data into the HTML template
+        html = html.replace("[[DATE]]", date_label)
+        html = html.replace("[[ORDERS_TODAY]]", str(summary.get("orders", 0)))
+        html = html.replace("[[PENDING_COUNT]]", str(len(customers)))
+        html = html.replace("[[ORDER_VALUE]]", f"Rs. {float(summary.get('order_value', 0) or 0):,.0f}")
+        html = html.replace("[[MONEY_RECEIVED]]", f"Rs. {float(summary.get('money_received', 0) or 0):,.0f}")
+        html = html.replace("[[KHATA_OUTSTANDING]]", f"Rs. {float(summary.get('khata_outstanding', 0) or 0):,.0f}")
+        html = html.replace("[[OVERDUE_AMOUNT]]", f"Rs. {float(summary.get('overdue_amount', 0) or 0):,.0f}")
+        html = html.replace("[[LOW_STOCK_COUNT]]", str(summary.get("low_stock_count", 0)))
+        overdue_val = float(summary.get("overdue_amount", 0) or 0)
+        html = html.replace("[[OVERDUE_LABEL]]", f"Rs. {overdue_val:,.0f}")
+        html = html.replace("[[KHATA_ROWS]]", khata_rows)
+
+        components.html(html, height=1600, scrolling=True)
 
 # PAGE 5.6: KHATA LEDGER
 # ═══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📒 Khata Ledger":
-    st.header("📒 Khata Ledger — Customer Balances & History")
-    st.caption("Per-customer balance, payment history, overdue days, and due dates.")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>📒 Khata Ledger</h1>
+          <p>Per-customer balance, payment history, overdue days, and due dates.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     customers = cached_get("/customers", cache_key=st.session_state["cache_key"]) or []
 
     if not customers:
         st.info("No customers found.")
     else:
-        # Summary metrics
+        # Summary metrics as cards
         total_outstanding = sum(float(c.get("outstanding", 0)) for c in customers)
         total_overdue = sum(float(c.get("overdue_amount", 0)) for c in customers)
         overdue_customers = [c for c in customers if c.get("overdue_days", 0) > 0]
         at_limit = [c for c in customers if float(c.get("available_credit", 0)) < 500]
 
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Total Khata Outstanding", f"Rs. {total_outstanding:.0f}")
-        c2.metric("Overdue Amount", f"Rs. {total_overdue:.0f}")
-        c3.metric("Customers Overdue", len(overdue_customers))
-        c4.metric("Near Credit Limit", len(at_limit))
+        st.markdown('<div class="metrics">', unsafe_allow_html=True)
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            st.markdown(
+                '<div class="metric"><div class="icon">💰</div>'
+                f'<div class="detail"><div class="label">Total Khata Outstanding</div>'
+                f'<div class="value">Rs. {total_outstanding:.0f}</div></div></div>',
+                unsafe_allow_html=True,
+            )
+        with m2:
+            st.markdown(
+                '<div class="metric"><div class="icon">⚠️</div>'
+                f'<div class="detail"><div class="label">Overdue Amount</div>'
+                f'<div class="value">Rs. {total_overdue:.0f}</div></div></div>',
+                unsafe_allow_html=True,
+            )
+        with m3:
+            st.markdown(
+                '<div class="metric"><div class="icon">👥</div>'
+                f'<div class="detail"><div class="label">Customers Overdue</div>'
+                f'<div class="value">{len(overdue_customers)}</div></div></div>',
+                unsafe_allow_html=True,
+            )
+        with m4:
+            st.markdown(
+                '<div class="metric"><div class="icon">📉</div>'
+                f'<div class="detail"><div class="label">Near Credit Limit</div>'
+                f'<div class="value">{len(at_limit)}</div></div></div>',
+                unsafe_allow_html=True,
+            )
+        st.markdown('</div>', unsafe_allow_html=True)
 
         st.divider()
 
@@ -1590,11 +1967,20 @@ elif st.session_state["page"] == "📒 Khata Ledger":
                             st.session_state[f"khata_remind_{cid}"] = False
                             st.rerun()
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 # PAGE 6: AUDIT LOG
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📜 Audit Log":
-    st.header("📜 Audit Log")
-    st.caption("Every pipeline step, every AI call, every approval — permanently recorded.")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>📜 Audit Log</h1>
+          <p>Every pipeline step, every AI call, every approval — permanently recorded.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
     order_filter = col1.text_input("Filter by Order ID", "")
@@ -1636,12 +2022,22 @@ elif st.session_state["page"] == "📜 Audit Log":
         display_cols = [c for c in display_cols if c in df_audit.columns]
         st.dataframe(df_audit[display_cols], use_container_width=True, hide_index=True)
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 7: CONFIG & METRICS
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "⚙️ Config & Metrics":
-    st.header("⚙️ Config & Metrics")
+    st.markdown(
+        """
+        <div class="page-head">
+          <h1>⚙️ Config & Metrics</h1>
+          <p>Thresholds, model map, and evaluation.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="card">', unsafe_allow_html=True)
 
     config = cached_get("/config", cache_key=st.session_state["cache_key"])
     if not config:
@@ -1770,4 +2166,5 @@ WhatsApp / Upload
             )
             st.plotly_chart(fig, use_container_width=True)
 
+    st.markdown('</div>', unsafe_allow_html=True)  # close card
 
