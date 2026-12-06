@@ -217,69 +217,6 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
         return {"error": str(e)}, False
 
 
-# ── Startup Animation Splash Screen (auto-advance when finished) ──────────────
-@st.cache_data(show_spinner=False)
-def get_animation_html() -> str:
-    """Read and return the startup animation HTML (cached)."""
-    _anim_path = _Path(__file__).parent / "startup" / "StartupAnimation.html"
-    if _anim_path.exists():
-        _anim_html = _anim_path.read_text(encoding="utf-8")
-        # Auto-reload to the app after the 12.5s animation completes
-        _auto_advance = """
-        <script>
-        setTimeout(function() {
-            window.location.href = window.location.pathname + '?anim_done=1';
-        }, 12500);
-        </script>
-        """
-        _anim_html = _anim_html.replace("</body>", _auto_advance + "</body>")
-        return _anim_html
-    return ""
-
-
-_anim_done = st.query_params.get("anim_done", None)
-
-if not _anim_done:
-    _anim_html = get_animation_html()
-    if _anim_html:
-        # Force the animation splash to fill the full desktop viewport — no scroll
-        st.markdown(
-            """
-            <style>
-            /* Hide Streamlit chrome during animation */
-            #MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
-            /* Force full-screen container — no scroll */
-            .stApp {padding: 0 !important; margin: 0 !important; overflow: hidden !important;}
-            section[data-testid="stVerticalBlock"] > div:first-child > div > div {
-                max-width: none !important;
-                width: 100vw !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                height: 100vh !important;
-                overflow: hidden !important;
-            }
-            section[data-testid="stVerticalBlock"] > div:first-child {
-                max-width: none !important;
-                width: 100vw !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                height: 100vh !important;
-                overflow: hidden !important;
-            }
-            div[data-testid="stVerticalBlock"] {padding: 0 !important; margin: 0 !important; overflow: hidden !important;}
-            iframe {width: 100vw !important; height: 100vh !important; border: none !important; overflow: hidden !important;}
-            /* Hide scrollbars on everything during animation */
-            * {scrollbar-width: none !important;}
-            ::-webkit-scrollbar {display: none !important;}
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.components.v1.html(_anim_html, height=1000, scrolling=False)
-        st.stop()
-    # If animation file is missing, fall through to the app directly
-
-
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
 # Navigation lives in the embedded design's own sidebar - its links are
 # rewritten to `?page=<key>` by render_stitch_page(), so THIS is the only
