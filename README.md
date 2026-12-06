@@ -43,8 +43,97 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 
 - **Backend:** Python 3.12, FastAPI, SQLModel, SQLite (`orders.db`)
 - **Frontend:** Streamlit dashboard (`frontend/streamlit_app.py`)
+- **UI theme:** 9 Google Stitch HTML exports in `themes/light/`, each embedded
+  full-bleed in an iframe (see *How the dashboard UI is built*)
 - **AI gateway:** Superlinked (SIE) Serverless, wrapped in `app/sie_client.py` — every AI call goes through this one file
 - **Deploy:** Render Blueprint (`render.yaml`) — API + dashboard in one click
+
+## How the dashboard UI is built
+
+The 9 dashboard tabs are **Google Stitch exports**, not hand-written Streamlit
+widgets. `frontend/streamlit_app.py` reads each file off disk and renders it
+edge-to-edge inside an iframe:
+
+| Tab | Stitch file in `themes/light/` |
+|---|---|
+| Inbox / Simulator | `daily_simulator.html` |
+| Order Tracker | `order.html` |
+| Daily Summary | `daily_summary.html` |
+| Khata Ledger | `khata-ledger.html` |
+| Approval Queue | `approv_queue.html` |
+| Stock Manager | `stock.html` |
+| Payments & Dues | `payment.html` |
+| Audit Log | `audit.html` |
+| Config & Metrics | `configure.html` |
+
+**Where the files live.** Locally they sit at the **workspace root**, two
+levels above the repo (`<root>/themes/light`, where the repo is
+`<root>/infer-a-thon-2026/whatsapp-order-desk`), and are **not tracked by
+git**, so a fresh clone (or Render) will not contain them.
+`render_stitch_page()` searches, in order:
+
+1. `../../themes/light` (workspace root — the local layout above)
+2. `themes/light` — vendor them here to make the app deployable
+3. `frontend/stitch/light` — alternative vendored location
+
+If none exist it shows an error listing every path it tried instead of failing
+silently.
+
+**CSS ownership — one rule lives in one file.** These are already defined by
+`frontend/light.css` and `frontend/dark.css`, so they must **not** be repeated in
+`streamlit_app.py` (duplicate `!important` rules fight each other):
+
+```css
+.block-container { padding: 0 !important; max-width: none !important; width: 100% !important; }
+#MainMenu, footer, header, .stDeployButton { visibility: hidden !important; }
+```
+
+`streamlit_app.py` only adds the **iframe-specific** rules: fit the frame to the
+viewport, override Streamlit's `flex: 0 0 900px` container pin, and collapse the
+empty style-injection blocks. Together these give exactly one scrollbar at any
+window size, with no blank strip and nothing cut off.
+
+**Rules for editing the Stitch files:** never rewrite the `<head>`, `<link>`,
+Tailwind `<script>` or `<style>` blocks, and never build them as Python
+f-strings — the `{ }` inside CSS and the Tailwind config break `.format()`.
+Read them with `path.read_text(encoding="utf-8")`.
+
+> **Known limitation:** 6 illustration `<img>` tags point at
+> `lh3.googleusercontent.com/aida/…` URLs that now redirect to Google sign-in, so
+> those images render broken. This reproduces when opening the raw file via
+> `file://` — it is a defect in the export, not in the embedding.
+
+## Simple workflow
+
+**Buyer side (what the pipeline does with one message):**
+
+```
+buyer sends WhatsApp text/voice/image/PDF
+   → ingest (dedupe within 2h) → read (STT/OCR/PDF)
+   → understand (language + intent) → extract (buyer/items/qty/date)
+   → match (bge-m3 embed + Qwen3 rerank, confidence scores)
+   → decide (stock | credit | overdue | min order → ACCEPT/PARTIAL/HOLD/ASK)
+   → reply in the buyer's language, every number taken from the DB
+   → guard (safety check) → send reply
+```
+
+**Shopkeeper side (the order you actually work the desk):**
+
+```
+Inbox / Simulator  →  Approval Queue  →  Order Tracker  →  Payments & Dues
+        ↑                                                            │
+        └──────────────  Stock Manager  ←─────────────────────────────┘
+                    Khata Ledger · Daily Summary · Audit Log · Config & Metrics
+```
+
+Two gates matter most:
+
+- **Approval Queue before money moves** — approve / approve khata / reject /
+  complete. Nothing that commits money happens before this.
+- **Payment webhook before payment counts** — a chat-side payment stays
+  `UNVERIFIED` until the provider hits `/webhook/payment`.
+
+Page-by-page detail is in [Dashboard pages](#dashboard-pages).
 
 ## How to run (3 commands)
 
@@ -59,12 +148,25 @@ python seed.py
 
 # 3. Run the backend and the dashboard
 python -m uvicorn app.main:app --reload --port 8000
-# in a second terminal:
-streamlit run frontend/streamlit_app.py --server.port 8501
+# in a second terminal — use `python -m streamlit`: the bare `streamlit`
+# executable is often not on PATH, which makes the command below fail
+python -m streamlit run frontend/streamlit_app.py --server.port 8501
 # Open http://localhost:8501
 ```
 
 On Windows you can also double-click `start_backend.bat` and `start_frontend.bat` (or run `setup.bat` first time).
+
+**Start the backend first.** The dashboard's sidebar calls `st.stop()` when it
+cannot reach the API, so if `:8000` is down the dashboard renders an empty page
+rather than the charts. Quick health check:
+
+```bash
+curl http://127.0.0.1:8000/config     # backend up
+curl http://127.0.0.1:8501/_stcore/health   # dashboard up
+```
+
+Add `?anim_done=1` to the dashboard URL to skip the 12.5s startup animation:
+`http://localhost:8501/?anim_done=1`
 
 Without API keys the app runs in deterministic **MOCK mode** for AI processing, so
 the full flow is testable offline. Configure `SIE_API_KEY` and/or `OPENAI_API_KEY`

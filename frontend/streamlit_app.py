@@ -76,17 +76,34 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# The Stitch exports live outside the repo, in the sibling `themes/light` folder.
-_STITCH_DIR = _Path(__file__).resolve().parent.parent.parent.parent / "themes" / "light"
+# The Stitch exports are read straight off disk (never f-string / .format()-ed,
+# because the { } inside the CSS and the Tailwind config would break Python's
+# formatter). Two locations are searched so the app works both locally and
+# once the folder is vendored INTO the repo - Render only ships the repo, so
+# the sibling `themes/light` folder is not available there.
+_HERE = _Path(__file__).resolve().parent      # .../whatsapp-order-desk/frontend
+_REPO = _HERE.parent                          # .../whatsapp-order-desk
+# The repo nests two levels deep (<root>/infer-a-thon-2026/whatsapp-order-desk)
+# while the Stitch exports sit at <root>/themes/light, so the local candidate
+# needs _REPO.parent.parent - NOT _REPO.parent, which stops at
+# infer-a-thon-2026 and finds nothing.
+_ROOT = _REPO.parent.parent
+_STITCH_CANDIDATES = (
+    _ROOT / "themes" / "light",               # workspace root (local layout)
+    _REPO / "themes" / "light",               # vendored into the repo
+    _HERE / "stitch" / "light",               # vendored under frontend/
+)
+_STITCH_DIR = next((c for c in _STITCH_CANDIDATES if c.is_dir()), None)
 
 
 def render_stitch_page(filename: str) -> None:
-    """Embed one Google Stitch HTML page inside Streamlit's iframe.
-
-    The file is read from disk exactly as Stitch wrote it - never built as an
-    f-string / .format(), because the { } inside the CSS and the Tailwind
-    config would break Python's formatter (rule 2).
-    """
+    """Embed one Google Stitch HTML page inside Streamlit's iframe."""
+    if _STITCH_DIR is None:
+        st.error(
+            "Stitch page folder not found. Looked in:\n\n"
+            + "\n".join(f"- `{c}`" for c in _STITCH_CANDIDATES)
+        )
+        return
     path = _STITCH_DIR / filename
     if not path.exists():
         st.error(f"Stitch page not found: `{path}`")
