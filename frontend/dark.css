@@ -44,22 +44,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"],
 section[data-testid="stSidebar"] .stRadio,
 section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
 
-/* ── Sidebar toggle arrow ── */
-section[data-testid="stSidebar"] .stButton > button {
-  background: #85D7B5 !important;
-  color: #003828 !important;
-  border: none !important;
-  border-radius: 8px !important;
-  padding: 8px 16px !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  width: auto !important;
-  margin: 8px 16px !important;
-  justify-content: center !important;
-}
-section[data-testid="stSidebar"] .stButton > button:hover {
-  background: #0B6B50 !important;
-}
+/* (the sidebar toggle button was deleted together with the Streamlit sidebar) */
 
 /* ── Sidebar collapsed state ──────────────────────────────────────────────── */
 section[data-testid="stSidebar"][data-collapsed="true"],
