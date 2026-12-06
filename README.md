@@ -37,6 +37,7 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 | Deliver | Delivery request with partner + status timeline (requested → picked up → delivered) |
 | Payments | Chat-submitted payments are pending/unverified until the provider webhook (Razorpay/UPI) confirms; duplicates blocked; shopkeeper alerted |
 | Khata ledger | Per-customer outstanding, overdue days, available credit; payment reminders composed from DB figures |
+| Stock assistant | Stock Manager simulator accepts text, voice, or product-label photos; clear received/damaged/spoiled/expired reports are applied to stock, while ambiguous reports are rejected without changes |
 | Reports | Daily summary (orders, money received, khata outstanding, low stock) + full audit log with per-step latency and SIE cost |
 
 ## Stack
@@ -172,9 +173,15 @@ curl http://127.0.0.1:8000/config     # backend up
 curl http://127.0.0.1:8501/_stcore/health   # dashboard up
 ```
 
-Without API keys the app runs in deterministic **MOCK mode** for AI processing, so
-the full flow is testable offline. Configure `SIE_API_KEY` and/or `OPENAI_API_KEY`
-in `.env` (gitignored) to enable the corresponding live services.
+Without API keys the app runs in deterministic **MOCK mode** for the order pipeline,
+so the full flow is testable offline. Configure `SIE_API_KEY` and/or
+`OPENAI_API_KEY` in `.env` (gitignored) to enable the corresponding live services.
+
+The Stock Manager text simulator can work offline when the report contains an
+exact catalogue name/SKU, one quantity, and an explicit stock action. Voice and
+image reports require `SIE_API_KEY`; processing failures and unclear reports do
+not apply a stock change. The simulator does not send messages to a real WhatsApp
+account.
 
 The inbox also supports browser voice recording and reading replies aloud. To
 transcribe recorded audio instead of using the demo transcript, set
@@ -236,6 +243,10 @@ goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode ot
   verified structured context; any invented number is discarded in favour of the DB fallback.
 - **[8 GUARD]** `guard` → Granite Guardian-style safety check on every outgoing message
   (heuristic mock until the Serverless guard route is wired).
+- **Stock assistant** uses SIE structured extraction for stock reports,
+  Parakeet for voice transcription, and LightOnOCR for image text. These calls
+  fail explicitly instead of substituting demo/mock content before an inventory
+  change.
 - **[2 READ]** OpenAI Whisper transcription is available when `OPENAI_API_KEY` is configured;
   OCR (lightonocr) and PDF (docling) remain mock until their Serverless routes are wired.
   Transcription failures log a warning and fall back to mock.
@@ -247,7 +258,7 @@ goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode ot
 3. **Daily Summary** — today's orders, money received, khata outstanding, low stock
 4. **Khata Ledger** — per-customer balances, overdue alerts, payment history, reminders
 5. **Approval Queue** — approve / approve khata / reject / complete; blocked orders shown with reasons
-6. **Stock Manager** — live stock, low-stock → recommended distributor, restock orders, event history
+6. **Stock Manager** — live stock, text/voice/image report simulator, low-stock → recommended distributor, restock orders, event history
 7. **Payments & Dues** — customer ledger, pending (unverified) payment attempts, shopkeeper alerts
 8. **Audit Log** — every pipeline step with latency, model, cost; filterable by order/step
 9. **Config & Metrics** — all thresholds, model names, SIE live/mock mode, eval accuracy table
@@ -263,6 +274,7 @@ goes through it, live mode when `SIE_API_KEY` is set, deterministic mock mode ot
 | POST | `/orders/{id}/approve` | Shopkeeper approve / approve khata / reject / complete |
 | GET | `/approvals` | Pending approval queue |
 | GET | `/stock` | Stock status with low/critical flags |
+| POST | `/stock/assistant/report` | Process one simulator stock report; applies only clear, confidently matched changes |
 | GET | `/customers` | Customer list with credit and khata status |
 | GET | `/api/daily-summary` | Today's business snapshot |
 | GET | `/api/invoice/{id}` | Invoice/chalan PDF — all figures from DB |

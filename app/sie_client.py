@@ -210,6 +210,122 @@ class SIEGateway:
                     logger.warning(f"generate failed ({candidate_model}): {e}")
         return self._mock_generate(prompt, system, model)
 
+    def _strict_extract(
+        self,
+        model: str,
+        item: Any,
+        output_schema: Dict[str, Any],
+        instruction: str,
+    ) -> CallResult:
+        """Run structured extraction without a mock fallback for stock changes."""
+        if not self.live:
+            raise RuntimeError("SIE_API_KEY is required to process stock media.")
+
+        start = time.time()
+        try:
+            result = self.sdk.extract(
+                model,
+                item,
+                output_schema=output_schema,
+                instruction=instruction,
+            )
+        except Exception as e:
+            logger.exception("Strict extraction failed (%s)", model)
+            raise RuntimeError(f"SIE processing failed for {model}.") from e
+
+        data = result.get("data") if isinstance(result, dict) else None
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except json.JSONDecodeError as e:
+                raise RuntimeError("SIE returned invalid structured output.") from e
+        if not isinstance(data, dict):
+            raise RuntimeError("SIE returned no structured output.")
+
+        return CallResult(
+            data,
+            model,
+            int((time.time() - start) * 1000),
+            self._cost(model),
+            mock=False,
+        )
+
+    def extract_stock_report(self, text: str) -> CallResult:
+        """Extract one unambiguous stock operation from the supplied report."""
+        from sie_sdk.types import Item
+
+        schema = {
+            "type": "object",
+            "properties": {
+                "product_query": {"type": "string"},
+                "quantity": {"type": "integer"},
+                "action": {"type": "string", "enum": ["restock", "remove"]},
+                "reason": {
+                    "type": "string",
+                    "enum": ["received", "damaged", "spoiled", "expired", "other"],
+                },
+                "supplier": {"type": "string"},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+            },
+            "required": [
+                "product_query", "quantity", "action", "reason", "supplier",
+                "confidence",
+            ],
+        }
+        instruction = (
+            "Read a stock report in any language. Extract exactly one product, "
+            "a positive whole-number quantity, and one action: restock only when "
+            "stock was clearly received; remove only for explicitly reported "
+            "damaged, spoiled, expired, or otherwise unsellable stock. Do not "
+            "infer facts or convert package sizes into item counts. If the report "
+            "contains a negation, conflicting actions, multiple products, or any "
+            "ambiguity, set product_query to an empty string, quantity to 0, and "
+            "confidence below 0.85. Return only the requested structured data."
+        )
+        return self._strict_extract(
+            settings.GENERATE_MODEL,
+            Item(text=text),
+            schema,
+            instruction,
+        )
+
+    def transcribe_audio_bytes(
+        self, audio: bytes, audio_format: str
+    ) -> CallResult:
+        """Transcribe an uploaded voice report without returning demo audio."""
+        from sie_sdk.types import Item
+
+        schema = {
+            "type": "object",
+            "properties": {"transcript": {"type": "string"}},
+            "required": ["transcript"],
+        }
+        return self._strict_extract(
+            settings.SPEECH_MODEL,
+            Item(audio={"data": audio, "format": audio_format}),
+            schema,
+            "Transcribe the audio verbatim in its original language. Return only "
+            "the transcript in the requested structured format.",
+        )
+
+    def ocr_image_bytes(self, image: bytes) -> CallResult:
+        """Read visible product and report text from an uploaded image."""
+        from sie_sdk.types import Item
+
+        schema = {
+            "type": "object",
+            "properties": {"text": {"type": "string"}},
+            "required": ["text"],
+        }
+        return self._strict_extract(
+            settings.OCR_MODEL,
+            Item(images=[image]),
+            schema,
+            "Transcribe visible text from this image. Do not infer damage or "
+            "stock quantities from appearance. Return only the text in the "
+            "requested structured format.",
+        )
+
     def transcribe(self, audio_path: str, model: Optional[str] = None) -> CallResult:
         if settings.OPENAI_API_KEY:
             start = time.time()

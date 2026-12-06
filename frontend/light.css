@@ -28,6 +28,13 @@ h4 { font-size: 18px !important; font-weight: 600 !important; }
 p, span, div, label, input, button, select, textarea {
   font-family: "Instrument Sans", sans-serif !important;
 }
+/* Streamlit's own icon spans carry ligature text (e.g.
+   "keyboard_double_arrow_right") that only renders as a glyph in its bundled
+   Material font - the blanket rule above would turn them into literal words
+   spilling over the header. Restore the icon family for these spans only. */
+span[data-testid="stIconMaterial"] {
+  font-family: "Material Symbols Rounded" !important;
+}
 
 /* ── Sidebar ──────────────────────────────────────────────────────────────── */
 section[data-testid="stSidebar"] {

@@ -222,6 +222,116 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
         return {"error": str(e)}, False
 
 
+def render_stock_assistant():
+    st.subheader("WhatsApp stock-report simulator")
+    st.caption(
+        "Report received, damaged, spoiled, or expired stock by text, voice, or "
+        "a product-label photo. Clear reports update inventory automatically; "
+        "ambiguous reports leave stock unchanged. This is a simulator, not a "
+        "live company WhatsApp connection."
+    )
+
+    with st.container(border=True):
+        report_text = st.text_area(
+            "Text report",
+            placeholder="Example: 3 Maggi Masala 12-pack boxes are spoiled",
+            height=90,
+            key="stock_assistant_text",
+        )
+        recorded_audio = st.audio_input("Record a voice report")
+        uploaded_audio = st.file_uploader(
+            "Or upload a voice note",
+            type=["wav", "mp3", "ogg", "m4a", "flac", "webm"],
+            key="stock_assistant_audio",
+        )
+        image = st.file_uploader(
+            "Product label or report photo",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="stock_assistant_image",
+        )
+        st.caption(
+            "A photo can help read a label; include the action and quantity in "
+            "your text or voice report."
+        )
+
+        if st.button("Process report and update stock", type="primary"):
+            audio = uploaded_audio or recorded_audio
+            if not report_text.strip() and audio is None and image is None:
+                st.error("Add a text, voice, or image report first.")
+            else:
+                files = {}
+                if audio is not None:
+                    files["audio"] = (
+                        audio.name or "recording.wav",
+                        audio.getvalue(),
+                        audio.type or "audio/wav",
+                    )
+                if image is not None:
+                    files["image"] = (
+                        image.name,
+                        image.getvalue(),
+                        image.type or "image/jpeg",
+                    )
+                try:
+                    response = requests.post(
+                        f"{API}/stock/assistant/report",
+                        data={"text": report_text},
+                        files=files or None,
+                        timeout=90,
+                    )
+                except requests.RequestException as e:
+                    st.error(f"Could not reach the stock service: {e}")
+                else:
+                    try:
+                        result = response.json()
+                    except ValueError:
+                        st.error(
+                            f"Stock service returned an unreadable response "
+                            f"(HTTP {response.status_code})."
+                        )
+                    else:
+                        if not response.ok:
+                            st.error(
+                                result.get(
+                                    "detail",
+                                    "The report could not be processed; stock was not updated.",
+                                )
+                            )
+                        else:
+                            bust_cache()
+                            st.success(result.get("message", "Stock report applied."))
+                            st.caption(
+                                f"Action: {result.get('action')} · "
+                                f"Reason: {result.get('reason')} · "
+                                f"Processor: {result.get('model_used')}"
+                            )
+                            if result.get("transcript"):
+                                st.write("**Transcript:**", result["transcript"])
+                            if result.get("image_text"):
+                                st.write("**Text read from image:**", result["image_text"])
+                            if result.get("fillable_orders"):
+                                st.info(
+                                    f"{len(result['fillable_orders'])} pending "
+                                    "order(s) may now be fillable."
+                                )
+
+    stock_rows = cached_get(
+        "/stock",
+        cache_key=st.session_state.get("cache_key", 0),
+    )
+    if stock_rows:
+        stock_columns = [
+            "sku", "name", "stock", "reserved", "available", "status",
+        ]
+        st.dataframe(
+            pd.DataFrame(stock_rows)[stock_columns],
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("Live stock will appear here when the backend is available.")
+
+
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
 if "page" not in st.session_state:
     st.session_state["page"] = "📥 Inbox / Simulator"
@@ -281,6 +391,7 @@ elif st.session_state["page"] == "✅ Approval Queue":
 # PAGE 4: STOCK MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📦 Stock Manager":
+    render_stock_assistant()
     render_stitch_page("stock.html")
 
 # ══════════════════════════════════════════════════════════════════════════════

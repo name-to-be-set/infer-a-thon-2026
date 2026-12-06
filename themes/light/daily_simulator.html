@@ -372,6 +372,7 @@
                     <span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>
                   </button>
                 </footer>
+                <div id="send-status" style="margin-top:12px;padding:10px;border-radius:8px;font-size:14px;display:none;"></div>
               </article>
   
               <!-- Need a Starting Point Card -->
@@ -554,6 +555,73 @@
           messageInput.focus();
         }
       }
+
+      (function wireSendButton() {
+        var API_BASE = 'http://localhost:8000';
+        var sendBtn = document.querySelector('button[data-component-id="button-with-icon"]');
+        var buyerInput = document.getElementById('buyer-name-input');
+        var messageInput = document.getElementById('buyer-message-input');
+        var statusDiv = document.getElementById('send-status');
+
+        if (!sendBtn || !buyerInput || !messageInput || !statusDiv) return;
+
+        function showStatus(text, kind) {
+          statusDiv.style.display = 'block';
+          statusDiv.textContent = text;
+          if (kind === 'success') {
+            statusDiv.style.background = '#D7F8E7';
+            statusDiv.style.color = '#003828';
+            statusDiv.style.border = '1px solid #86EFAC';
+          } else {
+            statusDiv.style.background = '#FFDAD6';
+            statusDiv.style.color = '#93000A';
+            statusDiv.style.border = '1px solid #FCA5A5';
+          }
+          setTimeout(function () { statusDiv.style.display = 'none'; }, 5000);
+        }
+
+        sendBtn.addEventListener('click', function () {
+          var buyer = buyerInput.value.trim();
+          var message = messageInput.value.trim();
+          if (!buyer || !message) {
+            showStatus('Please enter both buyer name and message.', 'error');
+            return;
+          }
+          sendBtn.disabled = true;
+          sendBtn.textContent = 'Sending...';
+          showStatus('', 'success');
+
+          var formData = new FormData();
+          formData.append('buyer_raw', buyer);
+          formData.append('buyer_id', buyer);
+          formData.append('msg_type', 'text');
+          formData.append('content', message);
+
+          fetch(API_BASE + '/webhook/message', {
+            method: 'POST',
+            body: formData,
+          })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            sendBtn.disabled = false;
+            var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
+            sendBtn.innerHTML = btnHtml;
+            if (data && data.order_id) {
+              showStatus('Message sent! Order ' + data.order_id + ' created.', 'success');
+              buyerInput.value = '';
+              messageInput.value = '';
+            } else {
+              showStatus('Send failed: ' + (data.detail || JSON.stringify(data)), 'error');
+            }
+          })
+          .catch(function (err) {
+            sendBtn.disabled = false;
+            var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
+            sendBtn.innerHTML = btnHtml;
+            showStatus('Error: ' + err.message, 'error');
+          });
+        });
+      })();
     </script>
   
   

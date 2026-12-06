@@ -26,6 +26,7 @@ from app.schemas import (
     AuditEntryOut, EvalResult,
 )
 from app.services import audit as audit_svc, stock as stock_svc
+from app.services.stock_assistant import process_stock_report
 from app.services import approval as approval_svc
 
 logging.basicConfig(level=logging.INFO)
@@ -903,6 +904,76 @@ def adjust_stock(
         return stock_svc.adjust(session, sku, body.quantity_change, body.reason)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/stock/assistant/report", tags=["Stock Management"])
+def stock_assistant_report(
+    text: str = Form(""),
+    audio: Optional[UploadFile] = File(None),
+    image: Optional[UploadFile] = File(None),
+    session: Session = Depends(get_session),
+):
+    max_upload_bytes = 10 * 1024 * 1024
+    audio_bytes = None
+    audio_format = None
+    image_bytes = None
+
+    if audio:
+        audio_format = os.path.splitext(audio.filename or "")[1].lower().lstrip(".")
+        if not audio_format:
+            audio_format = {
+                "audio/wav": "wav",
+                "audio/x-wav": "wav",
+                "audio/mpeg": "mp3",
+                "audio/mp3": "mp3",
+                "audio/ogg": "ogg",
+                "audio/mp4": "m4a",
+                "audio/x-m4a": "m4a",
+                "audio/webm": "webm",
+                "audio/flac": "flac",
+            }.get(audio.content_type or "")
+        audio_bytes = audio.file.read(max_upload_bytes + 1)
+        if len(audio_bytes) > max_upload_bytes:
+            raise HTTPException(status_code=413, detail="Audio file exceeds 10 MB.")
+        if not audio_bytes:
+            raise HTTPException(status_code=422, detail="Audio file is empty.")
+        if not (audio.content_type or "").startswith("audio/"):
+            raise HTTPException(status_code=415, detail="Upload an audio file.")
+
+    if image:
+        image_bytes = image.file.read(max_upload_bytes + 1)
+        if len(image_bytes) > max_upload_bytes:
+            raise HTTPException(status_code=413, detail="Image file exceeds 10 MB.")
+        if not image_bytes:
+            raise HTTPException(status_code=422, detail="Image file is empty.")
+        if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
+            raise HTTPException(
+                status_code=415,
+                detail="Upload a JPEG, PNG, or WebP image.",
+            )
+
+    try:
+        return process_stock_report(
+            session,
+            text=text,
+            audio=audio_bytes,
+            audio_format=audio_format,
+            image=image_bytes,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except RuntimeError as e:
+        logger.warning("Stock assistant could not process report: %s", e)
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception:
+        logger.exception("Stock assistant failed while applying a report")
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "The result could not be confirmed. Check stock history before "
+                "retrying to avoid applying the same report twice."
+            ),
+        ) from e
 
 
 @app.get("/stock/history/all", tags=["Stock"])
