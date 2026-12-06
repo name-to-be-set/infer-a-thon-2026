@@ -14,11 +14,16 @@ from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 
-from app.database import create_db_and_tables, engine, get_session
+from app.database import (
+    create_db_and_tables,
+    engine,
+    get_session,
+    get_session_id,
+)
 from app.models import (
     Order, OrderItem, Customer, Catalogue, Payment, OutboundMessage,
-    AuditEntry, StockEvent, Delivery, OrderStatus, ApprovalState, DecisionStatus,
-    MessageType,
+    AuditEntry, StockEvent, Delivery, Invoice, OrderStatus, ApprovalState,
+    DecisionStatus, MessageType,
 )
 from app.schemas import (
     MessageReceived, OrderOut, OrderItemOut, ApprovalAction,
@@ -57,6 +62,15 @@ def startup():
     if database_is_empty:
         from app.data.seed_data import seed
         seed()
+
+
+def _session_order(session: Session, order_id: str) -> Optional[Order]:
+    return session.exec(
+        select(Order).where(
+            Order.id == order_id,
+            Order.session_id == get_session_id(session),
+        )
+    ).first()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -105,6 +119,7 @@ async def receive_message(
     order_id = f"ORD-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')[:18]}"
     order = Order(
         id=order_id,
+        session_id=get_session_id(session),
         source_type=detected_type,
         buyer_raw=buyer_raw,
         customer_id=buyer_id,
@@ -126,6 +141,7 @@ async def receive_message(
         msg_type=detected_type,
         content=content,
         file_path=file_path,
+        session_id=get_session_id(session),
     )
 
     return MessageReceived(
@@ -162,6 +178,7 @@ def _handle_payment_split_message(session: Session, order: Order, text: str) -> 
             select(Order)
             .where(
                 Order.customer_id == customer.id,
+                Order.session_id == get_session_id(session),
                 Order.id != order.id,
                 Order.total_value.is_not(None),
                 Order.total_value > 0,
@@ -256,7 +273,13 @@ def _handle_payment_split_message(session: Session, order: Order, text: str) -> 
     return True
 
 
-def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional[str]):
+def run_pipeline(
+    order_id: str,
+    msg_type: str,
+    content: str,
+    file_path: Optional[str],
+    session_id: str = "",
+):
     """
     Full pipeline: read → understand → extract → match → decide → reply → guard.
     Runs in a background thread; each step updates the order status and writes an audit row.
@@ -267,6 +290,7 @@ def run_pipeline(order_id: str, msg_type: str, content: str, file_path: Optional
     from app.config import settings
 
     with _Session(_engine) as session:
+        session.info["session_id"] = session_id
         order = session.get(Order, order_id)
         if not order:
             return
@@ -660,7 +684,11 @@ def list_orders(
     limit: int = 50,
     session: Session = Depends(get_session),
 ):
-    stmt = select(Order).order_by(Order.created_at.desc())
+    stmt = (
+        select(Order)
+        .where(Order.session_id == get_session_id(session))
+        .order_by(Order.created_at.desc())
+    )
     if status:
         stmt = stmt.where(Order.status == status)
     if customer_id:
@@ -685,7 +713,7 @@ def list_orders(
 
 @app.get("/orders/{order_id}", tags=["Orders"])
 def get_order(order_id: str, session: Session = Depends(get_session)):
-    order = session.get(Order, order_id)
+    order = _session_order(session, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
@@ -786,9 +814,8 @@ def approve_order(
     action: ApprovalAction,
     session: Session = Depends(get_session),
 ):
-    if action.action in ("approve", "approve_khata"):
-        if not session.get(Order, order_id):
-            raise HTTPException(status_code=404, detail="Order not found")
+    if not _session_order(session, order_id):
+        raise HTTPException(status_code=404, detail="Order not found")
 
     if action.action == "approve":
         try:
@@ -800,7 +827,7 @@ def approve_order(
             # has already been alerted with approve-khata / reject options.
             raise HTTPException(status_code=409, detail=str(e))
     elif action.action == "approve_khata":
-        order = session.get(Order, order_id)
+        order = _session_order(session, order_id)
         if not order:
             raise HTTPException(status_code=404, detail="Order not found")
         order.khata_approved_by = action.approved_by
@@ -1011,6 +1038,15 @@ def handle_payment_webhook(
         {"success": bool, "payment_id": str, "status": str, "error": str?}
     """
     from app.services.payment import PaymentService
+
+    order = session.get(Order, order_id)
+    if not order or (
+        get_session_id(session)
+        and order.session_id != get_session_id(session)
+    ):
+        raise HTTPException(status_code=404, detail="Order not found")
+    if not get_session_id(session):
+        session.info["session_id"] = order.session_id
     
     service = PaymentService(session)
     result = service.handle_payment_webhook(
@@ -1111,11 +1147,37 @@ async def simulate_payment(
     return result
 
 
+@app.get("/payments", tags=["Payments"])
+def list_session_payments(session: Session = Depends(get_session)):
+    payments = session.exec(
+        select(Payment)
+        .where(Payment.session_id == get_session_id(session))
+        .order_by(Payment.date.desc())
+    ).all()
+    return [
+        {
+            "id": payment.id,
+            "order_id": payment.order_id,
+            "customer_id": payment.customer_id,
+            "date": payment.date.isoformat(),
+            "amount": payment.amount,
+            "amount_received": payment.amount_received,
+            "mode": payment.mode,
+            "status": payment.status,
+            "reference": payment.reference,
+        }
+        for payment in payments
+    ]
+
+
 @app.get("/payments/{customer_id}", tags=["Payments"])
 def get_customer_payments(customer_id: str, session: Session = Depends(get_session)):
     """Get all payments for a customer."""
     payments = session.exec(
-        select(Payment).where(Payment.customer_id == customer_id)
+        select(Payment).where(
+            Payment.customer_id == customer_id,
+            Payment.session_id == get_session_id(session),
+        )
         .order_by(Payment.date.desc())
     ).all()
     return [
@@ -1152,6 +1214,7 @@ def get_daily_summary(session: Session = Depends(get_session)):
     today = datetime.now(timezone.utc).date()
     orders_today = session.exec(
         select(Order).where(
+            Order.session_id == get_session_id(session),
             Order.created_at >= datetime(today.year, today.month, today.day, tzinfo=timezone.utc)
         )
     ).all()
@@ -1162,14 +1225,19 @@ def get_daily_summary(session: Session = Depends(get_session)):
     payments_today = session.exec(
         select(Payment).where(
             Payment.status == PaymentStatus.verified,
+            Payment.session_id == get_session_id(session),
             Payment.created_at >= datetime(today.year, today.month, today.day, tzinfo=timezone.utc),
         )
     ).all()
     money_received = sum(float(p.amount) for p in payments_today)
 
-    customers = session.exec(select(Customer).where(Customer.is_active == True)).all()  # noqa: E712
-    total_khata = sum(float(c.outstanding) for c in customers)
-    total_overdue = sum(float(c.overdue_amount) for c in customers)
+    invoices = session.exec(
+        select(Invoice)
+        .join(Order, Invoice.order_id == Order.id)
+        .where(Order.session_id == get_session_id(session))
+    ).all()
+    total_khata = sum(float(invoice.khata_amount or 0) for invoice in invoices)
+    total_overdue = 0.0
 
     stock_data = stock_svc.get_stock_status(session)
     low_stock = [s for s in stock_data if s.get("status") in ("low", "critical")]
@@ -1257,6 +1325,8 @@ def get_invoice_pdf(
     """
     from app.services.invoice import InvoiceService
 
+    if not _session_order(session, order_id):
+        raise HTTPException(status_code=404, detail="Order not found")
     try:
         pdf_bytes = InvoiceService(session).generate_invoice_pdf(order_id)
     except ValueError as e:
@@ -1277,6 +1347,8 @@ def assign_delivery_partner(
 ):
     """Assign a delivery partner to an order."""
     from app.services.delivery import DeliveryService
+    if not _session_order(session, order_id):
+        raise HTTPException(status_code=404, detail="Order not found")
     service = DeliveryService(session)
     try:
         delivery = service.assign_partner(order_id, partner)
@@ -1298,6 +1370,8 @@ def update_delivery_status(
 ):
     """Update delivery status: requested -> picked_up -> delivered."""
     from app.services.delivery import DeliveryService
+    if not _session_order(session, order_id):
+        raise HTTPException(status_code=404, detail="Order not found")
     service = DeliveryService(session)
     try:
         delivery = service.update_status(order_id, status)
@@ -1318,6 +1392,8 @@ def get_delivery_status(
 ):
     """Get delivery status for an order."""
     from app.services.delivery import DeliveryService
+    if not _session_order(session, order_id):
+        raise HTTPException(status_code=404, detail="Order not found")
     service = DeliveryService(session)
     delivery = service.get_delivery(order_id)
     if not delivery:
@@ -1664,7 +1740,11 @@ def get_audit(
     limit: int = 100,
     session: Session = Depends(get_session),
 ):
-    stmt = select(AuditEntry).order_by(AuditEntry.created_at.desc())
+    stmt = (
+        select(AuditEntry)
+        .where(AuditEntry.session_id == get_session_id(session))
+        .order_by(AuditEntry.created_at.desc())
+    )
     if order_id:
         stmt = stmt.where(AuditEntry.order_id == order_id)
     if step:

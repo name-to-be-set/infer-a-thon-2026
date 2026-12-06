@@ -12,6 +12,7 @@ from typing import Dict, Optional
 
 from sqlmodel import Session, select
 
+from app.database import get_session_id
 from app.models import (
     AuditEntry,
     Customer,
@@ -43,7 +44,11 @@ class PaymentService:
         proof_image: Optional[str] = None,
     ) -> Payment:
         """Record a payment attempt. Pending by default — never trusted as money."""
+        order = self.session.get(Order, order_id) if order_id else None
         payment = Payment(
+            session_id=(
+                order.session_id if order else get_session_id(self.session)
+            ),
             customer_id=customer_id,
             order_id=order_id,
             amount=amount,
@@ -69,7 +74,7 @@ class PaymentService:
     ) -> Dict:
         """Chat-side 'send payment' box: save an UNVERIFIED attempt for the shopkeeper."""
         order = self.session.get(Order, order_id)
-        if not order:
+        if not order or order.session_id != get_session_id(self.session):
             return {"success": False, "error": f"Order {order_id} not found"}
 
         amount = float(amount)
@@ -413,6 +418,7 @@ class PaymentService:
         unpaid_orders = self.session.exec(
             select(Order).where(
                 Order.customer_id == customer_id,
+                Order.session_id == get_session_id(self.session),
                 Order.status.not_in(["cancelled", "rejected"]),
             )
         ).all()

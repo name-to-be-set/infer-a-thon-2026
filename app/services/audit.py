@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlmodel import Session
-from app.models import AuditEntry
+from app.database import get_session_id
+from app.models import AuditEntry, Order
 
 logger = logging.getLogger("audit")
 
@@ -29,7 +30,13 @@ def log(
     error_message: Optional[str] = None,
 ) -> AuditEntry:
     event_time = datetime.now(timezone.utc)
+    session_id = get_session_id(session)
+    if not session_id and order_id:
+        order = session.get(Order, order_id)
+        if order:
+            session_id = order.session_id
     entry = AuditEntry(
+        session_id=session_id,
         time=event_time,
         actor=actor,
         action=step,

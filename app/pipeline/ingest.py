@@ -7,6 +7,7 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from app.database import get_session_id
 
 def detect_type(type_str: str, filename: Optional[str] = None) -> str:
     """Confirm/normalize the message type. Filenames can override the declared type."""
@@ -46,6 +47,7 @@ def is_duplicate(
     cutoff = current_time - timedelta(hours=2)
     stmt = select(Order).where(
         Order.message_hash == message_hash,
+        Order.session_id == get_session_id(session),
         Order.created_at >= cutoff,
         Order.created_at <= current_time,
     )

@@ -153,6 +153,7 @@ def _customer_memory(session: Session, customer_id: Optional[str], current_order
     if not customer_id:
         return {}
 
+    from app.database import get_session_id
     from app.models import Catalogue, Customer, Order, OrderItem
 
     customer = session.get(Customer, customer_id)
@@ -164,6 +165,7 @@ def _customer_memory(session: Session, customer_id: Optional[str], current_order
         .join(Order, Order.id == OrderItem.order_id)
         .where(
             Order.customer_id == customer_id,
+            Order.session_id == get_session_id(session),
             Order.id != current_order_id,
             OrderItem.sku.is_not(None),
         )

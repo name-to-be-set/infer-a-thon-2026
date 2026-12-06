@@ -44,33 +44,26 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 
 - **Backend:** Python 3.12, FastAPI, SQLModel, SQLite (`orders.db`)
 - **Frontend:** Streamlit dashboard (`frontend/streamlit_app.py`)
-- **UI theme:** 9 Google Stitch HTML exports in `themes/light/`, each embedded
-  in an iframe; one shared Streamlit sidebar handles navigation
+- **UI theme:** Google Stitch exports in `themes/light/` for the inbox and
+  configuration views; live order, payment, stock, summary, approval, ledger,
+  and audit views are rendered by Streamlit
 - **AI gateway:** Superlinked (SIE) Serverless, wrapped in `app/sie_client.py` — every AI call goes through this one file
 - **Deploy:** Render Blueprint (`render.yaml`) — API + dashboard in one click
 
 ## How the dashboard UI is built
 
-The 9 dashboard pages are **Google Stitch exports**, not hand-written
-Streamlit widgets. `frontend/streamlit_app.py` reads each file off disk and
-renders it inside an iframe. Navigation is handled by a single Streamlit
-sidebar, so the page-specific sidebars in the exports are hidden in the app.
+The inbox simulator and configuration page use Google Stitch HTML exports.
+Order, approval, stock, payment, summary, khata, and audit pages load live API
+data in Streamlit instead of showing the exports' sample transactions.
+Navigation is handled by a single Streamlit sidebar.
 
-| Tab | Stitch file in `themes/light/` |
-|---|---|
-| Inbox / Simulator | `daily_simulator.html` |
-| Order Tracker | `order.html` |
-| Daily Summary | `daily_summary.html` |
-| Khata Ledger | `khata-ledger.html` |
-| Approval Queue | `approv_queue.html` |
-| Stock Manager | `stock.html` |
-| Payments & Dues | `payment.html` |
-| Audit Log | `audit.html` |
-| Config & Metrics | `configure.html` |
+Each browser session gets a generated session ID. Order, payment, approval,
+summary, khata, and audit queries are scoped to that ID; existing database
+records are preserved but do not appear in a new browser session. Catalogue
+products and stock remain shared.
 
-**Where the files live.** The 9 files are **tracked in this repo** at
-`themes/light/` — that copy is what makes the app work on Render and on any
-fresh clone. Locally, `render_stitch_page()` searches, in order:
+**Where the files live.** The Stitch exports are **tracked in this repo** at
+`themes/light/`. Locally, `render_stitch_page()` searches, in order:
 
 1. `../../themes/light` (workspace root — preferred when present, so edits
    re-exported from Stitch show up locally without a copy step)

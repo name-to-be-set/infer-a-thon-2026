@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 
 from sqlmodel import Session, select
 
+from app.database import get_session_id
 from app.config import settings
 from app.models import (
     ApprovalState,
@@ -33,7 +34,10 @@ logger = logging.getLogger("approval")
 
 def get_pending_approvals(session: Session) -> List[dict]:
     """All orders currently awaiting approval."""
-    stmt = select(Order).where(Order.approval_state == ApprovalState.pending)
+    stmt = select(Order).where(
+        Order.approval_state == ApprovalState.pending,
+        Order.session_id == get_session_id(session),
+    )
     orders = session.exec(stmt).all()
     result = []
     for order in orders:

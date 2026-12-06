@@ -135,6 +135,7 @@ class Customer(SQLModel, table=True):
 class Payment(SQLModel, table=True):
     __tablename__ = "payments"
     id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: str = Field(default="")
     customer_id: str = Field(foreign_key="customers.id")
     order_id: Optional[str] = None
     date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -155,6 +156,7 @@ class Payment(SQLModel, table=True):
 class Order(SQLModel, table=True):
     __tablename__ = "orders"
     id: str = Field(primary_key=True)             # e.g. ORD-0007
+    session_id: str = Field(default="")
     message_id: Optional[str] = None
     source_type: MessageType = Field(default=MessageType.text)
     source_language: str = Field(default="hi-en")
@@ -249,6 +251,7 @@ class OutboundMessage(SQLModel, table=True):
 class AuditEntry(SQLModel, table=True):
     __tablename__ = "audit"
     id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: str = Field(default="")
     time: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     actor: str = Field(default="agent")
     action: str = Field(default="pipeline_step")

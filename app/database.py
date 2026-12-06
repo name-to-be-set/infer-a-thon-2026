@@ -3,6 +3,7 @@ database.py — SQLite connection and table setup.
 """
 
 from sqlmodel import SQLModel, create_engine, Session
+from fastapi import Request
 from app.config import settings
 import app.models
 
@@ -26,6 +27,7 @@ def create_db_and_tables():
         "orders": {
             "total": "FLOAT",
             "khata_approved_by": "VARCHAR",
+            "session_id": "VARCHAR NOT NULL DEFAULT ''",
         },
         "order_items": {
             "product_id": "TEXT",
@@ -35,12 +37,14 @@ def create_db_and_tables():
         "payments": {
             "method": "TEXT NOT NULL DEFAULT 'unknown'",
             "proof_image": "TEXT",
+            "session_id": "VARCHAR NOT NULL DEFAULT ''",
         },
         "audit": {
             "time": "DATETIME",
             "actor": "TEXT NOT NULL DEFAULT 'agent'",
             "action": "TEXT NOT NULL DEFAULT 'pipeline_step'",
             "details": "TEXT",
+            "session_id": "VARCHAR NOT NULL DEFAULT ''",
         },
     }
 
@@ -126,7 +130,13 @@ def create_db_and_tables():
         )
 
 
-def get_session():
+def get_session_id(session: Session) -> str:
+    """Return the browser session ID attached to this request's DB session."""
+    return session.info.get("session_id", "")
+
+
+def get_session(request: Request):
     """FastAPI dependency — yields a DB session per request."""
     with Session(engine) as session:
+        session.info["session_id"] = request.headers.get("X-Session-ID", "").strip()
         yield session

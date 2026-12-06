@@ -20,6 +20,7 @@ from typing import List, Optional, Tuple
 
 from sqlmodel import Session, select
 
+from app.database import get_session_id
 from app.config import settings
 from app.models import Catalogue, Customer, Order, OrderItem, OrderStatus
 from app.sie_client import cosine_similarity, sie
@@ -191,6 +192,7 @@ def match_repeat_order(
         select(Order)
         .where(
             Order.customer_id == customer_id,
+            Order.session_id == get_session_id(session),
             Order.status.not_in([OrderStatus.cancelled, OrderStatus.rejected]),
         )
         .order_by(Order.created_at.desc())

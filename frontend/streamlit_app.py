@@ -109,6 +109,26 @@ def render_stitch_page(filename: str) -> None:
         st.error(f"Stitch page not found: `{path}`")
         return
     html = path.read_text(encoding="utf-8")
+    session_id = json.dumps(st.session_state["session_id"])
+    api_base = json.dumps(API)
+    session_script = f"""
+    <script>
+      window.ORDERDESK_SESSION_ID = {session_id};
+      const orderdeskFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {{
+        init = init || {{}};
+        const headers = new Headers(init.headers || {{}});
+        headers.set("X-Session-ID", window.ORDERDESK_SESSION_ID);
+        return orderdeskFetch(input, Object.assign({{}}, init, {{ headers: headers }}));
+      }};
+    </script>
+    """
+    html = html.replace(
+        "var API_BASE = 'http://localhost:8000';",
+        f"var API_BASE = {api_base};",
+        1,
+    )
+    html = html.replace("</head>", session_script + "</head>", 1)
     html = html.replace(
         "</head>",
         "<style>aside { display: none !important; }</style></head>",
@@ -129,7 +149,6 @@ if "session_id" not in st.session_state:
         if _key not in ("session_id", "theme"):
             del st.session_state[_key]
     st.session_state["page"] = "📥 Inbox / Simulator"
-    st.session_state["cache_key"] = 0
     st.session_state["last_order_id"] = None
     st.session_state["eval_results"] = None
 
@@ -170,31 +189,17 @@ def status_badge(status: str) -> str:
 
 def api_get(path: str, params: dict = None, timeout: float = 2.0):
     try:
-        r = requests.get(f"{API}{path}", params=params, timeout=timeout)
+        r = requests.get(
+            f"{API}{path}",
+            params=params,
+            headers={"X-Session-ID": st.session_state["session_id"]},
+            timeout=timeout,
+        )
         if r.ok:
             return r.json()
     except Exception:
         pass
     return None
-
-
-# Cache dashboard reads briefly; a session-state refresh key lets any page bust
-# the cache on demand.
-# (e.g. after an approve/reject/restock action) without waiting for TTL expiry.
-if "cache_key" not in st.session_state:
-    st.session_state["cache_key"] = 0
-
-
-def bust_cache():
-    """Increment the cache-bust key so all cached_get calls return fresh data."""
-    st.session_state["cache_key"] += 1
-
-
-@st.cache_data(ttl=5, show_spinner=False)
-def cached_get(path: str, params: dict = None, cache_key: int = 0):
-    """Cache dashboard reads briefly; actions bust the cache immediately."""
-    # cache_key is a dummy param used only to bust the cache when it changes.
-    return api_get(path, params, timeout=2.0)
 
 
 def api_alive() -> bool:
@@ -215,7 +220,9 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
     try:
         r = requests.post(
             f"{API}{path}", json=json_data, files=files, data=data,
-            params=params, timeout=10,
+            params=params,
+            headers={"X-Session-ID": st.session_state["session_id"]},
+            timeout=10,
         )
         return r.json(), r.ok
     except Exception as e:
@@ -277,6 +284,7 @@ def render_stock_assistant():
                         f"{API}/stock/assistant/report",
                         data={"text": report_text},
                         files=files or None,
+                        headers={"X-Session-ID": st.session_state["session_id"]},
                         timeout=90,
                     )
                 except requests.RequestException as e:
@@ -298,7 +306,6 @@ def render_stock_assistant():
                                 )
                             )
                         else:
-                            bust_cache()
                             st.success(result.get("message", "Stock report applied."))
                             st.caption(
                                 f"Action: {result.get('action')} · "
@@ -315,21 +322,173 @@ def render_stock_assistant():
                                     "order(s) may now be fillable."
                                 )
 
-    stock_rows = cached_get(
-        "/stock",
-        cache_key=st.session_state.get("cache_key", 0),
-    )
-    if stock_rows:
-        stock_columns = [
-            "sku", "name", "stock", "reserved", "available", "status",
-        ]
+def render_session_orders():
+    st.title("Order tracker")
+    orders = api_get("/orders", timeout=10)
+    if orders is None:
+        st.error("Could not load this session's orders. Check that the API is running.")
+        return
+    if not orders:
+        st.info("No orders in this browser session yet.")
+        return
+
+    st.dataframe(pd.DataFrame(orders), use_container_width=True, hide_index=True)
+    order_id = st.selectbox("Order details", [order["id"] for order in orders])
+    order = api_get(f"/orders/{order_id}", timeout=10)
+    if order:
+        st.json(order)
+
+
+def render_session_approvals():
+    st.title("Approval queue")
+    approvals = api_get("/approvals", timeout=10)
+    if approvals is None:
+        st.error("Could not load this session's approvals. Check that the API is running.")
+        return
+    if not approvals:
+        st.info("No orders are awaiting approval in this browser session.")
+        return
+
+    for approval in approvals:
+        order_id = approval["order_id"]
+        with st.expander(f"{approval.get('buyer') or 'Order'} · {order_id}"):
+            st.write(approval.get("reasons", []))
+            st.json(approval)
+            approve_col, reject_col = st.columns(2)
+            if approve_col.button("Approve", key=f"approve-{order_id}"):
+                result, ok = api_post(
+                    f"/orders/{order_id}/approve",
+                    json_data={"action": "approve", "approved_by": "owner"},
+                )
+                if ok:
+                    st.success("Order approved.")
+                    st.rerun()
+                else:
+                    st.error(result.get("detail", result.get("error", "Approval failed.")))
+            if reject_col.button("Reject", key=f"reject-{order_id}"):
+                result, ok = api_post(
+                    f"/orders/{order_id}/approve",
+                    json_data={
+                        "action": "reject",
+                        "approved_by": "owner",
+                        "rejection_reason": "Rejected in dashboard",
+                    },
+                )
+                if ok:
+                    st.success("Order rejected.")
+                    st.rerun()
+                else:
+                    st.error(result.get("detail", result.get("error", "Rejection failed.")))
+
+
+def render_session_payments():
+    st.title("Payments & dues")
+    with st.form("session-payment-form"):
+        order_id = st.text_input("Order ID")
+        amount = st.number_input("Amount (₹)", min_value=0.01, step=1.0)
+        reference = st.text_input("UPI reference")
+        submitted = st.form_submit_button("Record simulated payment")
+    if submitted:
+        result, ok = api_post(
+            "/payments/simulate",
+            data={"order_id": order_id, "amount": amount, "reference": reference},
+        )
+        if ok:
+            st.success("Payment recorded as pending verification.")
+        else:
+            st.error(result.get("detail", result.get("error", "Payment could not be recorded.")))
+
+    payments = api_get("/payments", timeout=10)
+    if payments is None:
+        st.error("Could not load this session's payments. Check that the API is running.")
+    elif payments:
+        st.dataframe(pd.DataFrame(payments), use_container_width=True, hide_index=True)
+    else:
+        st.info("No payments in this browser session yet.")
+
+
+def render_session_summary():
+    st.title("Daily summary")
+    summary = api_get("/api/daily-summary", timeout=10)
+    if summary is None:
+        st.error("Could not load this session's summary. Check that the API is running.")
+        return
+
+    cols = st.columns(4)
+    cols[0].metric("Orders", summary["orders"])
+    cols[1].metric("Order value", f"₹{summary['order_value']:,.2f}")
+    cols[2].metric("Payments received", f"₹{summary['money_received']:,.2f}")
+    cols[3].metric("Khata outstanding", f"₹{summary['khata_outstanding']:,.2f}")
+    st.caption(f"Session report for {summary['date']}")
+    if summary["orders"] == 0 and summary["money_received"] == 0:
+        st.info("No order or payment activity in this browser session today.")
+    if summary["low_stock_items"]:
+        st.subheader("Low-stock products")
         st.dataframe(
-            pd.DataFrame(stock_rows)[stock_columns],
+            pd.DataFrame(summary["low_stock_items"]),
             use_container_width=True,
             hide_index=True,
         )
+
+
+def render_session_khata():
+    st.title("Khata ledger")
+    orders = api_get("/orders", timeout=10)
+    payments = api_get("/payments", timeout=10)
+    if orders is None or payments is None:
+        st.error("Could not load this session's ledger. Check that the API is running.")
+        return
+    if not orders:
+        st.info("No khata or order activity in this browser session yet.")
+        return
+
+    verified_by_order = {}
+    for payment in payments:
+        if payment["status"] == "verified" and payment["order_id"]:
+            verified_by_order[payment["order_id"]] = (
+                verified_by_order.get(payment["order_id"], 0)
+                + float(payment["amount"])
+            )
+    ledger = [
+        {
+            "order_id": order["id"],
+            "buyer": order["buyer"],
+            "order_value": float(order["total_value"] or 0),
+            "verified_paid": verified_by_order.get(order["id"], 0),
+            "session_balance": max(
+                0,
+                float(order["total_value"] or 0)
+                - verified_by_order.get(order["id"], 0),
+            ),
+            "status": order["status"],
+        }
+        for order in orders
+    ]
+    st.dataframe(pd.DataFrame(ledger), use_container_width=True, hide_index=True)
+
+
+def render_session_audit():
+    st.title("Audit log")
+    entries = api_get("/audit", timeout=10)
+    if entries is None:
+        st.error("Could not load this session's audit log. Check that the API is running.")
+    elif entries:
+        st.dataframe(pd.DataFrame(entries), use_container_width=True, hide_index=True)
     else:
-        st.info("Live stock will appear here when the backend is available.")
+        st.info("No audit events in this browser session yet.")
+
+
+def render_session_stock():
+    rows = api_get("/stock", timeout=10)
+    if rows is None:
+        st.error("Could not load catalogue stock. Check that the API is running.")
+    elif rows:
+        columns = ["sku", "name", "stock", "reserved", "available", "status"]
+        st.dataframe(
+            pd.DataFrame(rows)[columns],
+            use_container_width=True,
+            hide_index=True,
+        )
 
 
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
@@ -380,25 +539,25 @@ if st.session_state["page"] == "📥 Inbox / Simulator":
 # PAGE 2: ORDER TRACKER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📋 Order Tracker":
-    render_stitch_page("order.html")
+    render_session_orders()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 3: APPROVAL QUEUE
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "✅ Approval Queue":
-    render_stitch_page("approv_queue.html")
+    render_session_approvals()
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 4: STOCK MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📦 Stock Manager":
     render_stock_assistant()
-    render_stitch_page("stock.html")
+    render_session_stock()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 5: PAYMENTS & DUES
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "💰 Payments & Dues":
-    render_stitch_page("payment.html")
+    render_session_payments()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -406,15 +565,15 @@ elif st.session_state["page"] == "💰 Payments & Dues":
 # PAGE 5.5: DAILY SUMMARY
 # ═══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📊 Daily Summary":
-    render_stitch_page("daily_summary.html")
+    render_session_summary()
 # PAGE 5.6: KHATA LEDGER
 # ═══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📒 Khata Ledger":
-    render_stitch_page("khata-ledger.html")
+    render_session_khata()
 # PAGE 6: AUDIT LOG
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📜 Audit Log":
-    render_stitch_page("audit.html")
+    render_session_audit()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 7: CONFIG & METRICS
