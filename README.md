@@ -9,7 +9,7 @@ computes a real delivery plan from actual stock, handles payment/khata splits,
 and replies — every number in every reply comes from the database, never hard-coded.
 Anything that commits money waits for the shopkeeper's approval first.
 
-## Live link (Render) — https://orderdesk-dashboard.onrender.com/
+## Live link (Render) — https:/agent-6b15579dec47bba56ac--animated-fudge-50b021.netlify.app/
 
 Deploy with the Render Blueprint (`render.yaml`) — it creates `orderdesk-api`
 (FastAPI) and `orderdesk-dashboard` (Streamlit) in one click. Render assigns the

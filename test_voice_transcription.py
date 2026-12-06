@@ -1,3 +1,4 @@
+from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -18,9 +19,9 @@ class VoiceTranscriptionTests(unittest.TestCase):
                     "segments": [{"text": "Maggi 12 pack", "avg_logprob": -0.5}],
                 }
 
-        with tempfile.NamedTemporaryFile(suffix=".wav") as audio_file:
-            audio_file.write(b"audio")
-            audio_file.flush()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            audio_path = Path(temp_dir) / "audio.wav"
+            audio_path.write_bytes(b"audio")
             with (
                 patch("app.sie_client.settings.OPENAI_API_KEY", "local-test-key"),
                 patch(
@@ -29,7 +30,7 @@ class VoiceTranscriptionTests(unittest.TestCase):
                 ),
                 patch("app.sie_client.httpx.post", return_value=FakeResponse()) as post,
             ):
-                result = SIEGateway(api_key="").transcribe(audio_file.name)
+                result = SIEGateway(api_key="").transcribe(str(audio_path))
 
         self.assertEqual(result.data["transcript"], "Maggi 12 pack")
         self.assertAlmostEqual(result.data["segments"][0]["confidence"], 0.6065, places=3)
