@@ -1,5 +1,9 @@
 /* ── Dark theme (Order Desk) ─────────────────────────────────────────────── */
-#MainMenu, footer, header, .stDeployButton {visibility: hidden !important;}
+#MainMenu, footer, .stDeployButton {visibility: hidden !important;}
+header[data-testid="stHeader"] {visibility: visible !important; background: transparent !important;}
+header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {visibility: visible !important;}
+header[data-testid="stHeader"] [data-testid="stAppDeployButton"],
+header[data-testid="stHeader"] [data-testid="stMainMenuButton"] {display: none !important;}
 .stApp {padding: 0 !important; margin: 0 !important; background: #101412 !important; color: #E0E3DF !important;}
 section[data-testid="stMain"] {padding: 0 !important; margin: 0 !important; min-height: 100vh !important;}
 .block-container {padding: 0 !important; max-width: none !important; width: 100% !important;}
@@ -40,11 +44,27 @@ section[data-testid="stSidebar"] > div {
   padding: 0 !important;
 }
 section[data-testid="stSidebar"] .stSidebarContent {padding-top: 0 !important;}
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"],
-section[data-testid="stSidebar"] .stRadio,
-section[data-testid="stSidebar"] div[role="radiogroup"] {display: none !important;}
-
-/* (the sidebar toggle button was deleted together with the Streamlit sidebar) */
+section[data-testid="stSidebar"] h3 {color: #E0E3DF !important;}
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] div[role="radiogroup"] label {
+  color: #BEC9C2 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {display: none !important;}
+section[data-testid="stSidebar"] div[role="radiogroup"] {gap: 4px !important;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label {
+  border-radius: 8px !important;
+  padding: 8px 10px !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+  background: #1C211E !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
+  background: #304D40 !important;
+  color: #85D7B5 !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
+  color: #85D7B5 !important;
+}
 
 /* ── Sidebar collapsed state ──────────────────────────────────────────────── */
 section[data-testid="stSidebar"][data-collapsed="true"],

@@ -109,6 +109,11 @@ def render_stitch_page(filename: str) -> None:
         st.error(f"Stitch page not found: `{path}`")
         return
     html = path.read_text(encoding="utf-8")
+    html = html.replace(
+        "</head>",
+        "<style>aside { display: none !important; }</style></head>",
+        1,
+    )
     # height=900 + scrolling=True as specified; the CSS above fits the frame to
     # the viewport so the design scrolls inside it instead of double-scrolling.
     components.html(html, height=900, scrolling=True)
@@ -218,11 +223,6 @@ def api_post(path: str, json_data: dict = None, files=None, data=None, params=No
 
 
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
-# Navigation lives in the embedded design's own sidebar - its links are
-# rewritten to `?page=<key>` by render_stitch_page(), so THIS is the only
-# place that key becomes the active page. (No Streamlit sidebar anymore;
-# the green arrow button, nav pills, theme toggle and status card that
-# used to live there are gone with it.)
 if "page" not in st.session_state:
     st.session_state["page"] = "📥 Inbox / Simulator"
 
@@ -237,9 +237,27 @@ _PAGE_BY_KEY = {
     "audit": "📜 Audit Log",
     "config": "⚙️ Config & Metrics",
 }
-_page_key = st.query_params.get("page")
-if _page_key in _PAGE_BY_KEY:
-    st.session_state["page"] = _PAGE_BY_KEY[_page_key]
+
+_PAGE_OPTIONS = list(_PAGE_BY_KEY.values())
+if "page_navigation" not in st.session_state:
+    _page_key = st.query_params.get("page")
+    st.session_state["page"] = _PAGE_BY_KEY.get(
+        _page_key, st.session_state["page"]
+    )
+    st.session_state["page_navigation"] = st.session_state["page"]
+
+with st.sidebar:
+    st.markdown("### 🛒 Order Desk")
+    st.caption("WhatsApp Operations")
+    st.markdown("**Workspace**")
+    st.radio(
+        "Workspace navigation",
+        options=_PAGE_OPTIONS,
+        key="page_navigation",
+        label_visibility="collapsed",
+    )
+
+st.session_state["page"] = st.session_state["page_navigation"]
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 1: INBOX / SIMULATOR

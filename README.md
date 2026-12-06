@@ -44,15 +44,16 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 - **Backend:** Python 3.12, FastAPI, SQLModel, SQLite (`orders.db`)
 - **Frontend:** Streamlit dashboard (`frontend/streamlit_app.py`)
 - **UI theme:** 9 Google Stitch HTML exports in `themes/light/`, each embedded
-  full-bleed in an iframe (see *How the dashboard UI is built*)
+  in an iframe; one shared Streamlit sidebar handles navigation
 - **AI gateway:** Superlinked (SIE) Serverless, wrapped in `app/sie_client.py` — every AI call goes through this one file
 - **Deploy:** Render Blueprint (`render.yaml`) — API + dashboard in one click
 
 ## How the dashboard UI is built
 
-The 9 dashboard tabs are **Google Stitch exports**, not hand-written Streamlit
-widgets. `frontend/streamlit_app.py` reads each file off disk and renders it
-edge-to-edge inside an iframe:
+The 9 dashboard pages are **Google Stitch exports**, not hand-written
+Streamlit widgets. `frontend/streamlit_app.py` reads each file off disk and
+renders it inside an iframe. Navigation is handled by a single Streamlit
+sidebar, so the page-specific sidebars in the exports are hidden in the app.
 
 | Tab | Stitch file in `themes/light/` |
 |---|---|
@@ -92,13 +93,13 @@ silently.
 
 ```css
 .block-container { padding: 0 !important; max-width: none !important; width: 100% !important; }
-#MainMenu, footer, header, .stDeployButton { visibility: hidden !important; }
+#MainMenu, footer, .stDeployButton { visibility: hidden !important; }
 ```
 
-`streamlit_app.py` only adds the **iframe-specific** rules: fit the frame to the
-viewport, override Streamlit's `flex: 0 0 900px` container pin, and collapse the
-empty style-injection blocks. Together these give exactly one scrollbar at any
-window size, with no blank strip and nothing cut off.
+`streamlit_app.py` adds the **iframe-specific** rules: fit the frame to the
+available viewport, override Streamlit's `flex: 0 0 900px` container pin, and
+collapse the empty style-injection blocks. The Streamlit header remains visible
+so its sidebar toggle continues to work.
 
 **Rules for editing the Stitch files:** never rewrite the `<head>`, `<link>`,
 Tailwind `<script>` or `<style>` blocks, and never build them as Python
@@ -163,17 +164,13 @@ python -m streamlit run frontend/streamlit_app.py --server.port 8501
 
 On Windows you can also double-click `start_backend.bat` and `start_frontend.bat` (or run `setup.bat` first time).
 
-**Start the backend first.** The dashboard's sidebar calls `st.stop()` when it
-cannot reach the API, so if `:8000` is down the dashboard renders an empty page
-rather than the charts. Quick health check:
+Start the backend first so dashboard data and actions can reach the API. Quick
+health check:
 
 ```bash
 curl http://127.0.0.1:8000/config     # backend up
 curl http://127.0.0.1:8501/_stcore/health   # dashboard up
 ```
-
-Add `?anim_done=1` to the dashboard URL to skip the 12.5s startup animation:
-`http://localhost:8501/?anim_done=1`
 
 Without API keys the app runs in deterministic **MOCK mode** for AI processing, so
 the full flow is testable offline. Configure `SIE_API_KEY` and/or `OPENAI_API_KEY`
