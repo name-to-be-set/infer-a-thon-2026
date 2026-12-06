@@ -146,6 +146,7 @@ class Payment(SQLModel, table=True):
     method: str = Field(default="unknown")
     status: PaymentStatus = Field(default=PaymentStatus.pending)
     reference: Optional[str] = None               # UPI transaction ref
+    payer_upi_id: Optional[str] = None
     proof_image: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

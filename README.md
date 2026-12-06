@@ -35,7 +35,8 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 | Guard | Every outgoing message checked (Granite Guardian); blocked messages replaced with a neutral, number-free reply |
 | Approve | Shopkeeper queue: approve / approve khata / reject / complete. Delivery request is created ONLY after the payment/khata gate passes |
 | Deliver | Delivery request with partner + status timeline (requested → picked up → delivered) |
-| Payments | Chat-submitted payments are pending/unverified until the provider webhook (Razorpay/UPI) confirms; duplicates blocked; shopkeeper alerted |
+| Payments | Customer UPI ID and transaction reference are captured on a simulated payment; it stays pending/unverified until the provider webhook confirms; duplicates are blocked |
+| Customer bill | Accepted/partial orders produce an itemized bill in the inbox simulator, with order ID and amount prefilled; a PDF can be downloaded |
 | Khata ledger | Per-customer outstanding, overdue days, available credit; payment reminders composed from DB figures |
 | Stock assistant | Stock Manager simulator accepts text, voice, or product-label photos; clear received/damaged/spoiled/expired reports are applied to stock, while ambiguous reports are rejected without changes |
 | Reports | Daily summary (orders, money received, khata outstanding, low stock) + full audit log with per-step latency and SIE cost |

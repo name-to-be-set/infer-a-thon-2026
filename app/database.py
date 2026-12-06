@@ -37,6 +37,7 @@ def create_db_and_tables():
         "payments": {
             "method": "TEXT NOT NULL DEFAULT 'unknown'",
             "proof_image": "TEXT",
+            "payer_upi_id": "TEXT",
             "session_id": "VARCHAR NOT NULL DEFAULT ''",
         },
         "audit": {

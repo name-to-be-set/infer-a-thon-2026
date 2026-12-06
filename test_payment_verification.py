@@ -163,11 +163,13 @@ class PaymentVerificationTests(unittest.TestCase):
         with Session(self.engine) as session:
             svc = self._service(session)
             saved = svc.record_simulated_payment(
-                "ORD-1", 1200, "UPI-SHOT", proof_image="fake-screenshot.png"
+                "ORD-1", 1200, "UPI-SHOT", proof_image="fake-screenshot.png",
+                payer_upi_id="buyer@bank",
             )
             payment = svc.get_payment(saved["payment_id"])
             payment_status = payment.status
             payment_notes = payment.notes
+            payer_upi_id = payment.payer_upi_id
             customer = session.get(Customer, "C-001")
             outstanding_before = customer.outstanding
             alerts = self._alerts(session)
@@ -181,6 +183,7 @@ class PaymentVerificationTests(unittest.TestCase):
         self.assertFalse(saved["auto_verified"])
         self.assertEqual(payment_status, PaymentStatus.pending)
         self.assertIn("screenshot", payment_notes)
+        self.assertEqual(payer_upi_id, "buyer@bank")
         self.assertEqual(outstanding_before, 100)
         self.assertTrue(any("do not approve" in a.lower() for a in alerts))
         self.assertTrue(duplicate["duplicate"])

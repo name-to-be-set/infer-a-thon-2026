@@ -431,27 +431,48 @@
                 <header class="flex items-start justify-between gap-gutter-md">
                   <div class="flex flex-col gap-gutter-xs">
                     <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-light-on-surface">Send payment</h2>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Record a simulated payment against an order.</p>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Review the bill, then submit the customer's UPI details for verification.</p>
                   </div>
                   <span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-body text-label-sm shrink-0">SIMULATED</span>
                 </header>
+
+                <section id="generated-bill" style="display:none" class="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <h3 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Order bill</h3>
+                    <span id="bill-status" class="font-body text-label-sm text-light-on-surface-variant"></span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Order <strong id="bill-order-id" class="text-light-on-surface"></strong></p>
+                  <div id="bill-items" class="flex flex-col gap-gutter-xs py-gutter-sm"></div>
+                  <div class="flex items-center justify-between border-t border-light-outline-variant pt-gutter-sm">
+                    <span class="font-body text-label-lg text-light-on-surface">Total</span>
+                    <strong id="bill-total" class="font-body text-title-md text-light-on-surface tabular-nums"></strong>
+                  </div>
+                  <button id="download-invoice" type="button" class="mt-gutter-sm inline-flex items-center gap-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-label-md text-light-on-surface hover:bg-light-surface-container">
+                    Download PDF bill
+                  </button>
+                </section>
   
                 <form class="flex flex-col gap-gutter-md">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                     <label class="flex flex-col gap-gutter-xs">
                       <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Order ID</span>
-                      <input type="text" placeholder="Enter an order ID" class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                      <input id="payment-order-id" type="text" placeholder="Auto-filled when an order is ready" readonly required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
                     </label>
   
                     <label class="flex flex-col gap-gutter-xs">
                       <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Amount (₹)</span>
-                      <input type="text" placeholder="0.00" inputmode="decimal" class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                      <input id="payment-amount" type="number" placeholder="0.00" inputmode="decimal" min="0.01" step="0.01" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
                     </label>
                   </div>
   
                   <label class="flex flex-col gap-gutter-xs">
-                    <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">UPI reference</span>
-                    <input type="text" placeholder="e.g. UPI123456789" class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-mono text-mono-sm text-light-on-surface placeholder:font-body placeholder:text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                    <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Customer UPI ID</span>
+                    <input id="customer-upi-id" type="text" maxlength="256" autocomplete="off" placeholder="e.g. customer@bank" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-mono text-mono-sm text-light-on-surface placeholder:font-body placeholder:text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">UPI transaction reference</span>
+                    <input id="payment-reference" type="text" maxlength="256" autocomplete="off" placeholder="Enter the reference after the customer pays" required class="w-full rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-mono text-mono-sm text-light-on-surface placeholder:font-body placeholder:text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
                   </label>
   
                   <div class="rounded bg-light-surface-container-low border border-dashed border-light-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
@@ -460,9 +481,11 @@
                       <div class="flex flex-col">
                         <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Attach screenshot (optional)</span>
                         <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">JPG or PNG · Not proof of payment</span>
+                        <span id="payment-screenshot-name" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">No file selected</span>
                       </div>
                     </div>
-                    <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change ease-state-change shrink-0">
+                    <input id="payment-screenshot" type="file" accept="image/jpeg,image/png" hidden>
+                    <button id="choose-payment-screenshot" type="button" class="px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change ease-state-change shrink-0">
                       Browse
                     </button>
                   </div>
@@ -476,18 +499,16 @@
                         <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-warning-container text-pretty">This saves an unverified payment attempt. Only a payment-provider webhook confirms receipt.</p>
                       </div>
                     </div>
-                    <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
-                      <span data-design-text-token="label-md" class="font-body text-label-md">Mock payment gateway</span>
-                      <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">north_east</span>
-                    </button>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-warning-container">This simulator does not initiate a real UPI transfer.</p>
                   </div>
                 </form>
   
                 <footer class="pt-gutter-xs">
-                  <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+                  <button id="save-pending-payment" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
                     <span data-design-text-token="label-lg" class="font-body text-label-lg">Save pending payment</span>
                   </button>
                 </footer>
+                <div id="payment-status" role="status" aria-live="polite" style="display:none;padding:10px;border-radius:8px;font-size:14px;"></div>
               </article>
             </div>
           </section>
@@ -556,40 +577,137 @@
         }
       }
 
-      (function wireSendButton() {
+      (function wireSimulator() {
         var API_BASE = 'http://localhost:8000';
         var sendBtn = document.querySelector('button[data-component-id="button-with-icon"]');
         var buyerInput = document.getElementById('buyer-name-input');
         var messageInput = document.getElementById('buyer-message-input');
         var statusDiv = document.getElementById('send-status');
+        var billPanel = document.getElementById('generated-bill');
+        var billItems = document.getElementById('bill-items');
+        var billStatus = document.getElementById('bill-status');
+        var billOrderId = document.getElementById('bill-order-id');
+        var billTotal = document.getElementById('bill-total');
+        var downloadButton = document.getElementById('download-invoice');
+        var paymentOrderId = document.getElementById('payment-order-id');
+        var paymentAmount = document.getElementById('payment-amount');
+        var payerUpiId = document.getElementById('customer-upi-id');
+        var paymentReference = document.getElementById('payment-reference');
+        var paymentScreenshot = document.getElementById('payment-screenshot');
+        var screenshotName = document.getElementById('payment-screenshot-name');
+        var chooseScreenshot = document.getElementById('choose-payment-screenshot');
+        var savePaymentButton = document.getElementById('save-pending-payment');
+        var paymentStatus = document.getElementById('payment-status');
+        var latestOrderId = null;
 
         if (!sendBtn || !buyerInput || !messageInput || !statusDiv) return;
 
-        function showStatus(text, kind) {
-          statusDiv.style.display = 'block';
-          statusDiv.textContent = text;
+        function setStatus(element, text, kind, hideAfter) {
+          element.style.display = 'block';
+          element.textContent = text;
           if (kind === 'success') {
-            statusDiv.style.background = '#D7F8E7';
-            statusDiv.style.color = '#003828';
-            statusDiv.style.border = '1px solid #86EFAC';
+            element.style.background = '#D7F8E7';
+            element.style.color = '#003828';
+            element.style.border = '1px solid #86EFAC';
           } else {
-            statusDiv.style.background = '#FFDAD6';
-            statusDiv.style.color = '#93000A';
-            statusDiv.style.border = '1px solid #FCA5A5';
+            element.style.background = '#FFDAD6';
+            element.style.color = '#93000A';
+            element.style.border = '1px solid #FCA5A5';
           }
-          setTimeout(function () { statusDiv.style.display = 'none'; }, 5000);
+          if (element.hideTimer) clearTimeout(element.hideTimer);
+          if (hideAfter) {
+            element.hideTimer = setTimeout(function () {
+              element.style.display = 'none';
+            }, hideAfter);
+          }
+        }
+
+        function getJson(response) {
+          return response.json().then(function (data) {
+            if (!response.ok) {
+              throw new Error(data.detail || data.error || 'Request failed.');
+            }
+            return data;
+          });
+        }
+
+        function money(value) {
+          return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 2
+          }).format(value);
+        }
+
+        function showBill(order) {
+          var total = Number(order.total_value);
+          var items = (order.items || []).filter(function (item) {
+            return Number(item.qty_filled || 0) > 0;
+          });
+          if (!['ACCEPT', 'PARTIAL'].includes(order.decision) ||
+              !Number.isFinite(total) || total <= 0 || !items.length) {
+            setStatus(statusDiv, 'Order ' + order.id + ' is not ready for a customer bill. Check its status in Order Tracker.', 'error', 8000);
+            return;
+          }
+
+          while (billItems.firstChild) billItems.removeChild(billItems.firstChild);
+          items.forEach(function (item) {
+            var row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface';
+            var name = document.createElement('span');
+            var quantity = Number(item.qty_filled);
+            var unit = item.unit ? ' ' + item.unit : '';
+            name.textContent = (item.name || item.raw_text || 'Item') +
+              ' × ' + quantity + unit;
+            var lineTotal = document.createElement('span');
+            lineTotal.className = 'tabular-nums';
+            lineTotal.textContent = money(quantity * Number(item.unit_price || 0));
+            row.appendChild(name);
+            row.appendChild(lineTotal);
+            billItems.appendChild(row);
+          });
+
+          billOrderId.textContent = order.id;
+          billStatus.textContent = order.status;
+          billTotal.textContent = money(total);
+          billPanel.style.display = 'block';
+          paymentOrderId.value = order.id;
+          paymentAmount.value = total.toFixed(2);
+          paymentAmount.max = total.toFixed(2);
+          downloadButton.setAttribute('data-order-id', order.id);
+          billPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setStatus(statusDiv, 'Bill ready for order ' + order.id + '. Order ID and amount are filled in below.', 'success', 8000);
+        }
+
+        function pollOrder(orderId, attempt) {
+          fetch(API_BASE + '/orders/' + encodeURIComponent(orderId))
+            .then(getJson)
+            .then(function (order) {
+              if (latestOrderId !== orderId) return;
+              var processing = ['received', 'reading', 'extracting', 'matching', 'deciding'];
+              if (processing.includes(order.status) && attempt < 90) {
+                setStatus(statusDiv, 'Order ' + orderId + ' is processing. The bill will appear when pricing is ready.', 'success');
+                setTimeout(function () { pollOrder(orderId, attempt + 1); }, 1000);
+                return;
+              }
+              showBill(order);
+            })
+            .catch(function (error) {
+              if (latestOrderId === orderId) {
+                setStatus(statusDiv, 'Could not load the order bill: ' + error.message, 'error', 10000);
+              }
+            });
         }
 
         sendBtn.addEventListener('click', function () {
           var buyer = buyerInput.value.trim();
           var message = messageInput.value.trim();
           if (!buyer || !message) {
-            showStatus('Please enter both buyer name and message.', 'error');
+            setStatus(statusDiv, 'Please enter both buyer name and message.', 'error', 5000);
             return;
           }
           sendBtn.disabled = true;
           sendBtn.textContent = 'Sending...';
-          showStatus('', 'success');
 
           var formData = new FormData();
           formData.append('buyer_raw', buyer);
@@ -601,25 +719,102 @@
             method: 'POST',
             body: formData,
           })
-          .then(function (r) { return r.json(); })
+          .then(getJson)
           .then(function (data) {
             sendBtn.disabled = false;
             var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
             sendBtn.innerHTML = btnHtml;
             if (data && data.order_id) {
-              showStatus('Message sent! Order ' + data.order_id + ' created.', 'success');
+              latestOrderId = data.order_id;
+              setStatus(statusDiv, 'Order ' + data.order_id + ' received. Preparing its bill…', 'success');
               buyerInput.value = '';
               messageInput.value = '';
+              pollOrder(data.order_id, 0);
             } else {
-              showStatus('Send failed: ' + (data.detail || JSON.stringify(data)), 'error');
+              setStatus(statusDiv, 'Send failed: ' + JSON.stringify(data), 'error', 8000);
             }
           })
           .catch(function (err) {
             sendBtn.disabled = false;
             var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
             sendBtn.innerHTML = btnHtml;
-            showStatus('Error: ' + err.message, 'error');
+            setStatus(statusDiv, 'Error: ' + err.message, 'error', 8000);
           });
+        });
+
+        chooseScreenshot.addEventListener('click', function () {
+          paymentScreenshot.click();
+        });
+        paymentScreenshot.addEventListener('change', function () {
+          screenshotName.textContent = paymentScreenshot.files.length
+            ? paymentScreenshot.files[0].name
+            : 'No file selected';
+        });
+
+        savePaymentButton.addEventListener('click', function () {
+          if (!paymentOrderId.value || !paymentAmount.checkValidity() ||
+              !payerUpiId.value.trim() || !paymentReference.value.trim()) {
+            setStatus(paymentStatus, 'Use a generated bill, enter the customer UPI ID and transaction reference, and provide a valid amount.', 'error', 8000);
+            return;
+          }
+          savePaymentButton.disabled = true;
+          savePaymentButton.textContent = 'Saving…';
+          var paymentData = new FormData();
+          paymentData.append('order_id', paymentOrderId.value);
+          paymentData.append('amount', paymentAmount.value);
+          paymentData.append('payer_upi_id', payerUpiId.value.trim());
+          paymentData.append('reference', paymentReference.value.trim());
+          if (paymentScreenshot.files.length) {
+            paymentData.append('screenshot', paymentScreenshot.files[0]);
+          }
+          fetch(API_BASE + '/payments/simulate', {
+            method: 'POST',
+            body: paymentData
+          })
+          .then(getJson)
+          .then(function () {
+            setStatus(paymentStatus, 'Payment attempt saved as pending. It is not marked paid until verified by the payment provider.', 'success', 10000);
+            payerUpiId.value = '';
+            paymentReference.value = '';
+            paymentScreenshot.value = '';
+            screenshotName.textContent = 'No file selected';
+          })
+          .catch(function (error) {
+            setStatus(paymentStatus, 'Payment was not saved: ' + error.message, 'error', 10000);
+          })
+          .then(function () {
+            savePaymentButton.disabled = false;
+            savePaymentButton.textContent = 'Save pending payment';
+          });
+        });
+
+        downloadButton.addEventListener('click', function () {
+          var orderId = downloadButton.getAttribute('data-order-id');
+          if (!orderId) return;
+          fetch(API_BASE + '/api/invoice/' + encodeURIComponent(orderId))
+            .then(function (response) {
+              if (!response.ok) {
+                return getJson(response).then(function () {
+                  throw new Error('Invoice download failed.');
+                });
+              }
+              return response.blob();
+            })
+            .then(function (blob) {
+              var url = URL.createObjectURL(blob);
+              var link = document.createElement('a');
+              link.href = url;
+              link.download = 'invoice_' + orderId + '.pdf';
+              document.body.appendChild(link);
+              link.click();
+              setTimeout(function () {
+                link.remove();
+                URL.revokeObjectURL(url);
+              }, 5000);
+            })
+            .catch(function (error) {
+              setStatus(statusDiv, 'Could not download the bill: ' + error.message, 'error', 10000);
+            });
         });
       })();
     </script>

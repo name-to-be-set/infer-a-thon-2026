@@ -6,7 +6,7 @@ import zlib
 from datetime import datetime, timezone
 
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, Session, create_engine
+from sqlmodel import SQLModel, Session, create_engine, select
 
 from app.models import (
     Catalogue,
@@ -86,6 +86,21 @@ class InvoiceTests(unittest.TestCase):
         self.assertIn("1,450.00", text)
         self.assertIn("500.00", text)
         self.assertIn("950.00", text)
+
+    def test_partial_order_invoice_uses_filled_quantity(self):
+        with Session(self.engine) as session:
+            item = session.exec(
+                select(OrderItem).where(OrderItem.order_id == "ORD-INV-001")
+            ).first()
+            item.qty_requested = 3
+            item.qty_filled = 1
+            session.add(item)
+            session.commit()
+            pdf = InvoiceService(session).generate_invoice_pdf("ORD-INV-001")
+
+        text = _pdf_text(pdf)
+        self.assertIn("1,450.00", text)
+        self.assertNotIn("4,350.00", text)
 
     def test_invoice_missing_order_raises(self):
         with Session(self.engine) as session:

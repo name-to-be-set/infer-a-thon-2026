@@ -42,6 +42,7 @@ class PaymentService:
         notes: str = None,
         status: PaymentStatus = PaymentStatus.pending,
         proof_image: Optional[str] = None,
+        payer_upi_id: Optional[str] = None,
     ) -> Payment:
         """Record a payment attempt. Pending by default — never trusted as money."""
         order = self.session.get(Order, order_id) if order_id else None
@@ -59,6 +60,7 @@ class PaymentService:
             status=status,
             notes=notes,
             proof_image=proof_image,
+            payer_upi_id=(payer_upi_id or "").strip() or None,
             date=datetime.now(timezone.utc),
         )
         self.session.add(payment)
@@ -71,6 +73,7 @@ class PaymentService:
         amount: float,
         reference: str,
         proof_image: Optional[str] = None,
+        payer_upi_id: Optional[str] = None,
     ) -> Dict:
         """Chat-side 'send payment' box: save an UNVERIFIED attempt for the shopkeeper."""
         order = self.session.get(Order, order_id)
@@ -107,6 +110,7 @@ class PaymentService:
             mode="upi",
             notes=note,
             proof_image=proof_image,
+            payer_upi_id=payer_upi_id,
         )
         if proof_image:
             self._alert_shopkeeper(

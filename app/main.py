@@ -1111,28 +1111,41 @@ async def simulate_payment(
     order_id: str = Form(...),
     amount: float = Form(...),
     reference: str = Form(...),
+    payer_upi_id: str = Form(default="", max_length=256),
     screenshot: Optional[UploadFile] = File(default=None),
     session: Session = Depends(get_session),
 ):
     """
-    Chat-side 'send payment' box. We cannot see money inside a UPI app, so this
-    only saves an UNVERIFIED attempt for the shopkeeper. A screenshot is stored
-    as a note and is never proof — only /webhook/payment can verify money.
+    Customer-side simulator. We cannot see money inside a UPI app, so this only
+    saves an UNVERIFIED attempt for the shopkeeper. A screenshot is stored as a
+    note and is never proof — only /webhook/payment can verify money.
     """
     from app.services.payment import PaymentService
 
     proof_name = None
     if screenshot and screenshot.filename:
-        proof_name = screenshot.filename
+        if screenshot.content_type not in ("image/jpeg", "image/png"):
+            raise HTTPException(
+                status_code=415,
+                detail="Payment screenshots must be JPEG or PNG images.",
+            )
+        screenshot_bytes = await screenshot.read(10 * 1024 * 1024 + 1)
+        if len(screenshot_bytes) > 10 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="Payment screenshots must be 10 MB or smaller.",
+            )
+        proof_name = os.path.basename(screenshot.filename)
         file_path = os.path.join(UPLOAD_DIR, f"{uuid.uuid4()}_{proof_name}")
         with open(file_path, "wb") as f:
-            f.write(await screenshot.read())
+            f.write(screenshot_bytes)
 
     result = PaymentService(session).record_simulated_payment(
         order_id=order_id,
         amount=amount,
         reference=reference,
         proof_image=proof_name,
+        payer_upi_id=payer_upi_id,
     )
     audit_svc.log(
         session,
@@ -1165,6 +1178,7 @@ def list_session_payments(session: Session = Depends(get_session)):
             "mode": payment.mode,
             "status": payment.status,
             "reference": payment.reference,
+            "payer_upi_id": payment.payer_upi_id,
         }
         for payment in payments
     ]
