@@ -66,18 +66,25 @@ edge-to-edge inside an iframe:
 | Audit Log | `audit.html` |
 | Config & Metrics | `configure.html` |
 
-**Where the files live.** Locally they sit at the **workspace root**, two
-levels above the repo (`<root>/themes/light`, where the repo is
-`<root>/infer-a-thon-2026/whatsapp-order-desk`), and are **not tracked by
-git**, so a fresh clone (or Render) will not contain them.
-`render_stitch_page()` searches, in order:
+**Where the files live.** The 9 files are **tracked in this repo** at
+`themes/light/` — that copy is what makes the app work on Render and on any
+fresh clone. Locally, `render_stitch_page()` searches, in order:
 
-1. `../../themes/light` (workspace root — the local layout above)
-2. `themes/light` — vendor them here to make the app deployable
+1. `../../themes/light` (workspace root — preferred when present, so edits
+   re-exported from Stitch show up locally without a copy step)
+2. `themes/light` — **the tracked copy** (this is what Render uses)
 3. `frontend/stitch/light` — alternative vendored location
 
 If none exist it shows an error listing every path it tried instead of failing
 silently.
+
+> **After re-exporting the Stitch files, sync the tracked copy** or Render will
+> keep serving the old one:
+>
+> ```bash
+> # from the repo root (whatsapp-order-desk/)
+> robocopy "..\..\themes\light" "themes\light" /E
+> ```
 
 **CSS ownership — one rule lives in one file.** These are already defined by
 `frontend/light.css` and `frontend/dark.css`, so they must **not** be repeated in

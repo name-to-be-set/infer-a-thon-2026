@@ -9,4 +9,7 @@ venv/
 *.wav
 *.mp3
 uploads/
-themes
+# NOTE: `themes/` must stay TRACKED — themes/light holds the 9 Stitch HTML
+# pages the dashboard embeds. Ignoring it breaks every deployed instance
+# (Render showed "Stitch page not found"). The workspace copy outside this
+# repo is unaffected by this file.
