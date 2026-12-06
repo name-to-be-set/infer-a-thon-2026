@@ -41,14 +41,18 @@ st.set_page_config(
 load_css(get_theme())
 
 # ── Google Stitch pages (themes/light) ───────────────────────────────────────
-# Embedded edge-to-edge: strip Streamlit's padding + chrome (rule 5) and fit
-# the iframe to the viewport so there is exactly ONE scrollbar, no blank strip
-# above the design, and nothing cut off.
+# Embedded edge-to-edge: fit the iframe to the viewport so there is exactly ONE
+# scrollbar, no blank strip above the design, and nothing cut off.
+#
+# NOTE ON OWNERSHIP - do not re-add these two rules here, `frontend/light.css`
+# and `frontend/dark.css` already define them (and they carry !important, so
+# they win anyway):
+#     .block-container { padding: 0 !important; max-width: none; width: 100% }
+#     #MainMenu, footer, header, .stDeployButton { visibility: hidden !important }
+# Keeping them in ONE place is what stops the two stylesheets fighting.
 st.markdown(
     """
     <style>
-    .block-container { padding: 0 !important; max-width: 100% !important; }
-    header, footer { visibility: hidden; }
     /* display:block stops the inline line-box descender that adds ~6px of
        phantom height below the frame (vertical-align:baseline). */
     iframe { border: none; width: 100%; height: 100vh !important; display: block; }
