@@ -26,7 +26,7 @@ import os as _os
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parent.parent))
-from utils.theme import load_css, get_theme, set_theme, render_theme_toggle
+from utils.theme import load_css, get_theme
 
 API = _os.environ.get("API_BASE_URL", "http://localhost:8000")
 
@@ -280,110 +280,29 @@ if not _anim_done:
     # If animation file is missing, fall through to the app directly
 
 
-# ── Sidebar ───────────────────────────────────────────────────────────────────
-# Track current page and sidebar state in session state
+# ── Page / navigation state ───────────────────────────────────────────────────────────────────
+# Navigation lives in the embedded design's own sidebar - its links are
+# rewritten to `?page=<key>` by render_stitch_page(), so THIS is the only
+# place that key becomes the active page. (No Streamlit sidebar anymore;
+# the green arrow button, nav pills, theme toggle and status card that
+# used to live there are gone with it.)
 if "page" not in st.session_state:
     st.session_state["page"] = "📥 Inbox / Simulator"
-if "sidebar_collapsed" not in st.session_state:
-    st.session_state["sidebar_collapsed"] = False
 
-def _nav(label: str):
-    if st.button(label, key=f"nav_{label}", use_container_width=True):
-        st.session_state["page"] = label
-        st.rerun()
-
-with st.sidebar:
-    # ── Sidebar toggle arrow ──
-    if st.button("◀" if not st.session_state["sidebar_collapsed"] else "▶", key="sidebar_toggle", use_container_width=True):
-        st.session_state["sidebar_collapsed"] = not st.session_state["sidebar_collapsed"]
-        st.rerun()
-
-    st.divider()
-
-    # ── Brand (Image 2) ──
-    st.markdown(
-        """
-        <div class="sd-brand">
-          <div class="logo">📦</div>
-          <div class="name"><b>Order Desk</b><span>WHATSAPP OPERATIONS</span></div>
-        </div>
-        <div class="sd-workspace">
-          <div><div class="tag">Your workspace</div><div><b>Shop operations</b></div></div>
-          <span class="tag">▾</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    render_theme_toggle()
-
-    st.markdown('<div class="sd-section">WORKSPACE</div>', unsafe_allow_html=True)
-
-    NAV = [
-        ("📥 Inbox / Simulator", "Inbox / Simulator"),
-        ("📋 Order Tracker", "Order Tracker"),
-        ("📊 Daily Summary", "Daily Summary"),
-        ("📒 Khata Ledger", "Khata Ledger"),
-        ("✅ Approval Queue", "Approval Queue"),
-        ("📦 Stock Manager", "Stock Manager"),
-        ("💰 Payments & Dues", "Payments & Dues"),
-        ("📜 Audit Log", "Audit Log"),
-        ("⚙️ Config & Metrics", "Config & Metrics"),
-    ]
-    for label, _key in NAV:
-        active = st.session_state["page"] == label
-        btn_label = f"{'● ' if active else ''}{label}"
-        if st.button(btn_label, key=f"nav_{_key}", use_container_width=True):
-            st.session_state["page"] = label
-            st.rerun()
-        # inject active styling via a tiny inline mark after the button
-        if active:
-            _bg = "#D7F8E7" if get_theme() == "light" else "#304D40"
-            _fg = "#003828" if get_theme() == "light" else "#85D7B5"
-            st.markdown(
-                f"<style>div[data-testid='stButton'] > button[key='nav_{_key}'] "
-                f"{{background:{_bg} !important; color:{_fg} !important; font-weight:600 !important;}}</style>",
-                unsafe_allow_html=True,
-            )
-
-    st.markdown(
-        """
-        <div class="sd-status">
-          <div class="tag">WORKSPACE STATUS</div>
-          <div class="nums">
-            <div class="num"><div class="big" id="sd-orders">0</div><div class="lbl">Orders</div></div>
-            <div class="num"><div class="big" id="sd-pending">0</div><div class="lbl">Pending</div></div>
-          </div>
-          <div class="stock"><span class="dot"></span> Stock OK</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.divider()
-
-    # Quick stats (cached, fast fail)
-    if not cached_api_alive():
-        st.error("Backend not reachable. Run: `python -m uvicorn app.main:app --port 8000`")
-        st.stop()
-
-    orders = cached_get("/orders", {"limit": 200}, cache_key=st.session_state["cache_key"]) or []
-    pending_approvals = cached_get("/approvals", cache_key=st.session_state["cache_key"]) or []
-    stock_data = cached_get("/stock", cache_key=st.session_state["cache_key"]) or []
-
-    # Update sidebar status numbers via DOM (best-effort)
-    st.markdown(
-        f"<script>document.getElementById('sd-orders').textContent = {len(orders)};"
-        f"document.getElementById('sd-pending').textContent = {len(pending_approvals)};</script>",
-        unsafe_allow_html=True,
-    )
-
-    low_stock = [s for s in stock_data if s.get("status") in ("low", "critical")]
-    if low_stock:
-        st.warning(f"⚠️ {len(low_stock)} low-stock SKUs")
-    else:
-        st.success("✅ Stock OK")
-
+_PAGE_BY_KEY = {
+    "inbox": "📥 Inbox / Simulator",
+    "order": "📋 Order Tracker",
+    "approvals": "✅ Approval Queue",
+    "stock": "📦 Stock Manager",
+    "payments": "💰 Payments & Dues",
+    "summary": "📊 Daily Summary",
+    "khata": "📒 Khata Ledger",
+    "audit": "📜 Audit Log",
+    "config": "⚙️ Config & Metrics",
+}
+_page_key = st.query_params.get("page")
+if _page_key in _PAGE_BY_KEY:
+    st.session_state["page"] = _PAGE_BY_KEY[_page_key]
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 1: INBOX / SIMULATOR
