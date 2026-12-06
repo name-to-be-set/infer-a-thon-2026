@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <style>
     .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
-    body { font-family: 'Instrument Sans', sans-serif; margin: 0; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+    body { font-family: 'Instrument Sans', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
     svg { shape-rendering: geometricPrecision; }
     .font-headline { font-family: 'Alata', sans-serif; }
     .font-mono { font-family: 'Source Code Pro', monospace; }
@@ -124,7 +124,7 @@
 </head>
 <body class="bg-[#FFFFFF] text-[#0F172A] antialiased p-0 m-0">
 
-  <div id="story-stage" class="w-full h-screen bg-[#FFFFFF] relative overflow-hidden flex flex-col justify-between items-center">
+  <div id="story-stage" class="w-full h-[580px] bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl relative overflow-hidden flex flex-col justify-between p-8">
 
       <!-- Top Brand Header -->
       <div class="relative z-20 flex items-center justify-between">
@@ -137,7 +137,16 @@
             <span class="text-[11px] font-semibold tracking-wider uppercase text-[#64748B]">Distributor Operations</span>
           </div>
         </div>
-
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            onclick="replayStory()"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#CBD5E1] text-[#0F172A] hover:border-[#4F46E5] transition-colors text-[13px] font-semibold"
+          >
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+            <span>Replay</span>
+          </button>
+        </div>
       </div>
 
       <!-- Panoramic Center Stage -->
@@ -381,7 +390,6 @@
             <p class="text-[14px] text-[#64748B]">Your distributor workspace is ready</p>
           </div>
         </div>
-
       </div>
   </div>
 
