@@ -5,7 +5,13 @@ header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {visibility
 header[data-testid="stHeader"] [data-testid="stAppDeployButton"],
 header[data-testid="stHeader"] [data-testid="stMainMenuButton"] {display: none !important;}
 .stApp {padding: 0 !important; margin: 0 !important; background: #F7FAF6 !important; color: #181D1A !important;}
-section[data-testid="stMain"] {padding: 0 !important; margin: 0 !important; min-height: 100vh !important;}
+section[data-testid="stMain"] {
+  left: 280px !important;
+  width: calc(100vw - 280px) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 100vh !important;
+}
 .block-container {padding: 0 !important; max-width: none !important; width: 100% !important;}
 .main-wrap {max-width: none !important; margin: 0 !important; padding: 24px 32px 32px 32px !important; width: 100% !important;}
 section[data-testid="stVerticalBlock"] {width: 100% !important; max-width: none !important;}
@@ -86,6 +92,13 @@ section[data-testid="stSidebar"].collapsed > div {
 }
 section[data-testid="stSidebar"][data-collapsed="true"] ~ section[data-testid="stMain"],
 section[data-testid="stSidebar"].collapsed ~ section[data-testid="stMain"] {
+  left: 0 !important;
+  margin-left: 0 !important;
+  width: 100vw !important;
+}
+section[data-testid="stSidebar"][data-collapsed="true"] ~ div > section[data-testid="stMain"],
+section[data-testid="stSidebar"].collapsed ~ div > section[data-testid="stMain"] {
+  left: 0 !important;
   margin-left: 0 !important;
   width: 100vw !important;
 }

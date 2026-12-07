@@ -20,6 +20,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime
 import json
+import html as _html
 
 # ── Config ────────────────────────────────────────────────────────────────────
 import os as _os
@@ -329,14 +330,84 @@ def render_session_orders():
         st.error("Could not load this session's orders. Check that the API is running.")
         return
     if not orders:
-        st.info("No orders in this browser session yet.")
+        _render_dashboard_html(
+            '<section class="od-empty"><div class="od-empty-icon">▤</div>'
+            "<h2>No orders yet</h2><p>Orders created in this browser session will appear here.</p></section>",
+        )
         return
 
-    st.dataframe(pd.DataFrame(orders), use_container_width=True, hide_index=True)
+    order_rows = []
+    for order in orders:
+        order_rows.append([
+            f'<span class="od-mono">{_escape_html(order.get("id"))}</span>',
+            _escape_html(order.get("buyer") or "Walk-in customer"),
+            _status_html(order.get("status")),
+            _status_html(order.get("decision") or "Processing"),
+            _format_rupees(order.get("total_value")),
+            _format_datetime(order.get("created_at")),
+        ])
+    _render_dashboard_html(
+        _dashboard_table(
+            ["Order ID", "Buyer / shop", "Status", "Decision", "Order value", "Created"],
+            order_rows,
+        )
+    )
     order_id = st.selectbox("Order details", [order["id"] for order in orders])
     order = api_get(f"/orders/{order_id}", timeout=10)
     if order:
-        st.json(order)
+        total = _format_rupees(order.get("total_value"))
+        reasons = order.get("decision_reasons") or []
+        reasons_html = "".join(
+            f"<li>{_escape_html(reason)}</li>" for reason in reasons
+        ) or "<li>No additional notes.</li>"
+        item_rows = [
+            [
+                _escape_html(item.get("name") or item.get("raw_text") or "Item"),
+                _escape_html(item.get("sku") or "—"),
+                _escape_html(item.get("qty_requested", 0)),
+                _escape_html(item.get("qty_filled", 0)),
+                _format_rupees(
+                    float(item.get("unit_price") or 0)
+                    * float(item.get("qty_filled") or 0)
+                ),
+                _status_html(item.get("item_status") or "pending"),
+            ]
+            for item in order.get("items", [])
+        ]
+        detail_html = (
+            '<section class="od-panel"><div class="od-panel-heading">'
+            f'<div><div class="od-kicker">ORDER DETAILS</div><h2>{_escape_html(order_id)}</h2></div>'
+            f'<div>{_status_html(order.get("status"))}</div></div>'
+            '<div class="od-metrics">'
+            f'<div class="od-metric"><span>Buyer</span><strong>{_escape_html(order.get("buyer_raw") or "Walk-in customer")}</strong></div>'
+            f'<div class="od-metric"><span>Decision</span><strong>{_escape_html(order.get("decision") or "Processing")}</strong></div>'
+            f'<div class="od-metric"><span>Order value</span><strong>{total}</strong></div>'
+            f'<div class="od-metric"><span>Approval</span><strong>{_escape_html(order.get("approval_state") or "—")}</strong></div>'
+            '</div><h3>Items</h3>'
+            + _dashboard_table(
+                ["Product", "SKU", "Requested", "Filled", "Line total", "Match"],
+                item_rows,
+                empty_message="No matched order lines are available.",
+            )
+            + '<h3>Decision notes</h3><ul class="od-notes">'
+            + reasons_html
+            + "</ul>"
+        )
+        outbound = order.get("outbound_message")
+        if outbound and outbound.get("text"):
+            detail_html += (
+                '<h3>Customer reply</h3><div class="od-reply">'
+                + _escape_html(outbound["text"])
+                + "</div>"
+            )
+        detail_html += "</section>"
+        _render_dashboard_html(detail_html)
+        if order.get("decision") in ("ACCEPT", "PARTIAL") and float(order.get("total_value") or 0) > 0:
+            if st.button("Prepare bill in Payment Simulator", key=f"prepare-bill-{order_id}"):
+                st.session_state["pending_bill_order_id"] = order_id
+                st.session_state["page_navigation"] = _PAGE_BY_KEY["inbox"]
+                st.session_state["page"] = _PAGE_BY_KEY["inbox"]
+                st.rerun()
 
 
 def render_session_approvals():
@@ -346,14 +417,48 @@ def render_session_approvals():
         st.error("Could not load this session's approvals. Check that the API is running.")
         return
     if not approvals:
-        st.info("No orders are awaiting approval in this browser session.")
+        _render_dashboard_html(
+            '<section class="od-empty"><div class="od-empty-icon">✓</div>'
+            "<h2>Queue is clear</h2><p>No orders are awaiting approval in this browser session.</p></section>",
+        )
         return
 
     for approval in approvals:
         order_id = approval["order_id"]
         with st.expander(f"{approval.get('buyer') or 'Order'} · {order_id}"):
-            st.write(approval.get("reasons", []))
-            st.json(approval)
+            items = approval.get("items") or []
+            item_rows = [
+                [
+                    _escape_html(item.get("name") or "Unmatched item"),
+                    _escape_html(item.get("sku") or "—"),
+                    _escape_html(item.get("qty_requested", 0)),
+                    _escape_html(item.get("qty_filled", 0)),
+                    f"{float(item.get('match_score') or 0):.0%}",
+                ]
+                for item in items
+            ]
+            reasons = approval.get("reasons") or []
+            reasons_html = "".join(
+                f"<li>{_escape_html(reason)}</li>" for reason in reasons
+            ) or "<li>No additional notes.</li>"
+            _render_dashboard_html(
+                '<section class="od-panel"><div class="od-panel-heading">'
+                f'<div><div class="od-kicker">REVIEW REQUIRED</div><h2>{_escape_html(approval.get("buyer") or "Customer")} · {_escape_html(order_id)}</h2></div>'
+                f'<div>{_status_html(approval.get("status") or "awaiting_approval")}</div></div>'
+                '<div class="od-metrics">'
+                f'<div class="od-metric"><span>Order value</span><strong>{_format_rupees(approval.get("total_value"))}</strong></div>'
+                f'<div class="od-metric"><span>Items</span><strong>{len(items)}</strong></div>'
+                f'<div class="od-metric"><span>Received</span><strong>{_format_datetime(approval.get("created_at"))}</strong></div>'
+                '</div><h3>Order lines</h3>'
+                + _dashboard_table(
+                    ["Product", "SKU", "Requested", "Filled", "Match confidence"],
+                    item_rows,
+                    empty_message="No item details were returned.",
+                )
+                + '<h3>Why it needs review</h3><ul class="od-notes">'
+                + reasons_html
+                + "</ul></section>",
+            )
             approve_col, reject_col = st.columns(2)
             if approve_col.button("Approve", key=f"approve-{order_id}"):
                 result, ok = api_post(
@@ -414,20 +519,47 @@ def render_session_summary():
         st.error("Could not load this session's summary. Check that the API is running.")
         return
 
-    cols = st.columns(4)
-    cols[0].metric("Orders", summary["orders"])
-    cols[1].metric("Order value", f"₹{summary['order_value']:,.2f}")
-    cols[2].metric("Payments received", f"₹{summary['money_received']:,.2f}")
-    cols[3].metric("Khata outstanding", f"₹{summary['khata_outstanding']:,.2f}")
-    st.caption(f"Session report for {summary['date']}")
+    metrics = [
+        ("Orders today", str(summary["orders"]), "Orders in this browser session"),
+        ("Order value", _format_rupees(summary["order_value"]), "Priced orders today"),
+        ("Payments received", _format_rupees(summary["money_received"]), "Verified payments only"),
+        ("Khata outstanding", _format_rupees(summary["khata_outstanding"]), "Unpaid order balance"),
+    ]
+    cards = "".join(
+        '<article class="od-summary-card"><span>'
+        + _escape_html(label)
+        + '</span><strong>'
+        + _escape_html(value)
+        + '</strong><small>'
+        + _escape_html(description)
+        + "</small></article>"
+        for label, value, description in metrics
+    )
+    _render_dashboard_html(
+        '<section class="od-summary-grid">'
+        + cards
+        + '</section><div class="od-date">Session report · '
+        + _escape_html(summary["date"])
+        + "</div>"
+    )
     if summary["orders"] == 0 and summary["money_received"] == 0:
         st.info("No order or payment activity in this browser session today.")
     if summary["low_stock_items"]:
         st.subheader("Low-stock products")
-        st.dataframe(
-            pd.DataFrame(summary["low_stock_items"]),
-            use_container_width=True,
-            hide_index=True,
+        low_stock_rows = [
+            [
+                _escape_html(item.get("sku") or "—"),
+                _escape_html(item.get("name") or "Unknown product"),
+                _escape_html(item.get("stock", 0)),
+                _status_html(item.get("status") or "low"),
+            ]
+            for item in summary["low_stock_items"]
+        ]
+        _render_dashboard_html(
+            _dashboard_table(
+                ["SKU", "Product", "Available stock", "Stock status"],
+                low_stock_rows,
+            )
         )
 
 
@@ -489,6 +621,110 @@ def render_session_stock():
             use_container_width=True,
             hide_index=True,
         )
+
+
+def _escape_html(value) -> str:
+    return _html.escape(str(value if value is not None else ""))
+
+
+def _format_rupees(value) -> str:
+    try:
+        return f"₹{float(value or 0):,.2f}"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _format_datetime(value) -> str:
+    if not value:
+        return "—"
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return parsed.astimezone().strftime("%d %b %Y, %I:%M %p")
+    except (TypeError, ValueError):
+        return _escape_html(value)
+
+
+def _status_html(value) -> str:
+    status = str(value or "unknown")
+    palette = {
+        "approved": ("#e5f7ed", "#16794b"),
+        "completed": ("#e5f7ed", "#16794b"),
+        "payment_verified": ("#e5f7ed", "#16794b"),
+        "awaiting_approval": ("#fff4d6", "#9a6700"),
+        "awaiting_payment": ("#fff4d6", "#9a6700"),
+        "on_hold": ("#fff4d6", "#9a6700"),
+        "partial": ("#eaf1ff", "#315eae"),
+        "partially_filled": ("#eaf1ff", "#315eae"),
+        "rejected": ("#ffebeb", "#b42318"),
+        "cancelled": ("#ffebeb", "#b42318"),
+        "failed": ("#ffebeb", "#b42318"),
+    }
+    background, foreground = palette.get(status.lower(), ("#eef1f5", "#475467"))
+    return (
+        f'<span class="od-status" style="background:{background};color:{foreground}">'
+        f"{_escape_html(status.replace('_', ' ').title())}</span>"
+    )
+
+
+def _dashboard_table(headers, rows, empty_message="No records to display.") -> str:
+    header_html = "".join(f"<th>{_escape_html(header)}</th>" for header in headers)
+    if rows:
+        body_html = "".join(
+            "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>"
+            for row in rows
+        )
+    else:
+        body_html = (
+            f'<tr><td class="od-table-empty" colspan="{len(headers)}">'
+            f"{_escape_html(empty_message)}</td></tr>"
+        )
+    return (
+        '<div class="od-table-wrap"><table class="od-table"><thead><tr>'
+        + header_html
+        + "</tr></thead><tbody>"
+        + body_html
+        + "</tbody></table></div>"
+    )
+
+
+def _dashboard_styles() -> str:
+    return """
+    <style>
+      .od-table-wrap{overflow-x:auto;border:1px solid #e4e7ec;border-radius:14px;background:#fff;margin:12px 0 22px}
+      .od-table{border-collapse:collapse;width:100%;font-size:14px}
+      .od-table th{background:#f8fafc;color:#667085;font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.07em;padding:13px 15px;white-space:nowrap}
+      .od-table td{padding:14px 15px;border-top:1px solid #eef0f3;color:#344054;vertical-align:middle}
+      .od-table tbody tr:hover{background:#fbfcfe}
+      .od-table-empty{text-align:center!important;color:#667085!important;padding:30px!important}
+      .od-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:650;color:#253858}
+      .od-status{display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-weight:650;font-size:12px;white-space:nowrap}
+      .od-panel{border:1px solid #e4e7ec;border-radius:16px;background:#fff;padding:22px;margin-top:12px}
+      .od-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+      .od-panel h2{margin:3px 0 0;font-size:20px;color:#101828}
+      .od-panel h3{margin:22px 0 8px;font-size:14px;color:#344054}
+      .od-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;color:#667085}
+      .od-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+      .od-metric,.od-summary-card{display:flex;flex-direction:column;gap:7px;border:1px solid #eaecf0;border-radius:12px;padding:14px;background:#fcfcfd}
+      .od-metric span,.od-summary-card span{font-size:12px;color:#667085}
+      .od-metric strong{font-size:15px;color:#101828}
+      .od-notes{margin:0;padding:0 0 0 20px;color:#475467;font-size:13px;line-height:1.75}
+      .od-reply{border-left:3px solid #5b65d8;background:#f7f7ff;border-radius:4px;padding:13px;color:#344054;white-space:pre-wrap}
+      .od-empty{border:1px dashed #d0d5dd;border-radius:16px;background:#fcfcfd;padding:42px 18px;text-align:center;color:#667085}
+      .od-empty h2{margin:8px 0;color:#101828;font-size:18px}
+      .od-empty p{margin:0;font-size:13px}
+      .od-empty-icon{margin:auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#eef2ff;color:#4f46e5;font-size:22px}
+      .od-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:12px 0}
+      .od-summary-card{padding:19px;min-height:110px}
+      .od-summary-card strong{font-size:25px;line-height:1.2;color:#101828}
+      .od-summary-card small{font-size:11px;color:#667085}
+      .od-date{color:#667085;font-size:12px;margin:4px 0 18px}
+    </style>
+    """
+
+
+def _render_dashboard_html(markup: str) -> None:
+    st.markdown(_dashboard_styles(), unsafe_allow_html=True)
+    st.markdown(markup, unsafe_allow_html=True)
 
 
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
