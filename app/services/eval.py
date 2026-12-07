@@ -39,6 +39,9 @@ DEFAULT_TEST_SET = [
      "notes": "case4-ambiguous"},
 
     # ── Over credit limit ──────────────────────────────────────────────────
+    # Yadav Corner Shop: outstanding Rs 7,500, credit limit Rs 8,000.
+    # 10 x Aashirvaad Atta 10kg at Rs 420 = Rs 4,200, so the balance would be
+    # Rs 11,700, which is Rs 3,700 over the limit. Expected outcome: HOLD.
     {"text": "Aata 10kg 10 bag chahiye", "buyer": "Yadav Corner Shop",
      "expected_decision": "HOLD", "expected_items": ["AATA-10KG"],
      "expected_qty": {"AATA-10KG": 10}, "notes": "credit-limit-8000"},

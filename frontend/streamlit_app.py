@@ -123,9 +123,36 @@ _BILL_HANDOFF_SCRIPT = r"""
         maximumFractionDigits: 2
       });
     };
+    const sleep = function (ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    };
+    // Retries network failures and 5xx responses a bounded number of times.
+    // 4xx responses are returned immediately because retrying will not help.
+    const fetchWithRetry = async function (url, init, maxAttempts) {
+      const attempts = maxAttempts || 3;
+      let lastError = null;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+          const res = await fetch(url, init);
+          if (res.status < 500 || attempt === attempts) return res;
+          lastError = new Error("Server error (" + res.status + ").");
+        } catch (networkError) {
+          lastError = networkError;
+        }
+        if (attempt < attempts) await sleep(400 * attempt);
+      }
+      throw lastError;
+    };
+    const describeError = function (error) {
+      if (error instanceof TypeError) {
+        return "Could not reach the OrderDesk API at " + API_BASE +
+          " from this browser after several attempts. Check that the backend is running, then try again.";
+      }
+      return (error && error.message) || "Could not prepare this bill.";
+    };
 
     try {
-      const response = await fetch(API_BASE + "/orders/" + encodeURIComponent(orderId));
+      const response = await fetchWithRetry(API_BASE + "/orders/" + encodeURIComponent(orderId));
       if (!response.ok) throw new Error("Order could not be loaded (" + response.status + ").");
       const order = await response.json();
       const decision = String(order.decision || "").toUpperCase();
@@ -179,7 +206,7 @@ _BILL_HANDOFF_SCRIPT = r"""
       downloadButton.addEventListener("click", async function () {
         downloadButton.disabled = true;
         try {
-          const pdfResponse = await fetch(API_BASE + "/api/invoice/" + encodeURIComponent(orderId));
+          const pdfResponse = await fetchWithRetry(API_BASE + "/api/invoice/" + encodeURIComponent(orderId));
           if (!pdfResponse.ok) throw new Error("Bill download failed (" + pdfResponse.status + ").");
           const url = URL.createObjectURL(await pdfResponse.blob());
           const link = document.createElement("a");
@@ -189,7 +216,7 @@ _BILL_HANDOFF_SCRIPT = r"""
           URL.revokeObjectURL(url);
         } catch (error) {
           panel.insertAdjacentHTML("beforeend", "<p role='alert' style='color:#b42318'>" +
-            escapeHtml(error.message || "Bill download failed.") + "</p>");
+            escapeHtml(describeError(error)) + "</p>");
         } finally {
           downloadButton.disabled = false;
         }
@@ -197,7 +224,14 @@ _BILL_HANDOFF_SCRIPT = r"""
       panel.scrollIntoView({behavior:"smooth", block:"start"});
     } catch (error) {
       panel.innerHTML = "<strong style='color:#b42318'>Bill unavailable:</strong> " +
-        escapeHtml(error.message || "Could not prepare this bill.");
+        escapeHtml(describeError(error)) +
+        "<div style='margin-top:12px'><button id='orderdesk-retry-bill' type='button' style='padding:8px 14px;border:1px solid #176b57;border-radius:8px;background:#fff;color:#176b57;font-weight:700;cursor:pointer'>Try again</button></div>";
+      const retryButton = panel.querySelector("#orderdesk-retry-bill");
+      if (retryButton) {
+        retryButton.addEventListener("click", function () {
+          window.dispatchEvent(new CustomEvent("orderdesk:prepare-bill", { detail: { orderId: orderId } }));
+        });
+      }
     }
   });
 </script>
