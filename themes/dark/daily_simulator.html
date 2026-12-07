@@ -1,0 +1,638 @@
+<!DOCTYPE html><html lang="en" class="dark" style="color-scheme: dark;"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inbox / Simulator (Dark) — Order Desk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="fcdeadd56209e481===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#0B6B50',
+        'on-success': '#FFFFFF',
+        'success-container': '#D7F8E7',
+        'on-success-container': '#003828',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#00533D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6D52',
+        'light-on-primary-container': '#99ECC9',
+        'light-secondary': '#476558',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C9EAD9',
+        'light-on-secondary-container': '#19362B',
+        'light-tertiary': '#77332C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#944A42',
+        'light-on-tertiary-container': '#FFD0CA',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7FAF6',
+        'light-on-background': '#181D1A',
+        'light-surface': '#F7FAF6',
+        'light-surface-dim': '#D7DBD7',
+        'light-surface-bright': '#F7FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F0',
+        'light-surface-container': '#EBEFEB',
+        'light-surface-container-high': '#E5E9E5',
+        'light-surface-container-highest': '#E0E3DF',
+        'light-on-surface': '#181D1A',
+        'light-surface-variant': '#DAE5DE',
+        'light-on-surface-variant': '#3F4944',
+        'light-outline': '#6F7A73',
+        'light-outline-variant': '#BEC9C2',
+        'light-inverse-surface': '#2D312F',
+        'light-inverse-on-surface': '#EEF2ED',
+        'light-inverse-primary': '#85D7B5',
+        'dark-primary': '#85D7B5',
+        'dark-on-primary': '#003828',
+        'dark-primary-container': '#0F6D52',
+        'dark-on-primary-container': '#99ECC9',
+        'dark-secondary': '#ADCEBE',
+        'dark-on-secondary': '#19362B',
+        'dark-secondary-container': '#304D40',
+        'dark-on-secondary-container': '#9CBCAD',
+        'dark-tertiary': '#FFB4AA',
+        'dark-on-tertiary': '#581C17',
+        'dark-tertiary-container': '#944A42',
+        'dark-on-tertiary-container': '#FFD0CA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101412',
+        'dark-on-background': '#E0E3DF',
+        'dark-surface': '#101412',
+        'dark-surface-dim': '#101412',
+        'dark-surface-bright': '#363A37',
+        'dark-surface-container-lowest': '#0B0F0D',
+        'dark-surface-container-low': '#181D1A',
+        'dark-surface-container': '#1C211E',
+        'dark-surface-container-high': '#272B28',
+        'dark-surface-container-highest': '#313633',
+        'dark-on-surface': '#E0E3DF',
+        'dark-surface-variant': '#3F4944',
+        'dark-on-surface-variant': '#BEC9C2',
+        'dark-outline': '#88938D',
+        'dark-outline-variant': '#3F4944',
+        'dark-inverse-surface': '#E0E3DF',
+        'dark-inverse-on-surface': '#2D312F',
+        'dark-inverse-primary': '#0B6B50',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar -->
+    <aside class="w-full lg:w-64 shrink-0 lg:min-h-[1024px] bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <div class="w-9 h-9 rounded bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-dark-on-surface">Order Desk</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">WhatsApp Operations</span>
+          </div>
+        </div>
+
+        <!-- Workspace Selector -->
+        <div class="rounded bg-dark-surface-container border border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant">Your workspace</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Shop operations</span>
+          </div>
+          <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Workspace navigation" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="px-3 pb-gutter-xs font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace</span>
+
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-dark-secondary-container text-dark-on-secondary-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">inbox</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Inbox / Simulator</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Order Tracker</span>
+          </a>
+
+          <a href="../daily-summary-dark/DailySummaryDark.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Daily Summary</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Khata Ledger</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Approval Queue</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Stock Manager</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Payments &amp; Dues</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Audit Log</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Config &amp; Metrics</span>
+          </a>
+        </nav>
+
+        <!-- Workspace Status Card -->
+        <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Workspace status</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="flex flex-col">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">0</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Orders</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">0</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pending</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-[#34D399] shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Stock OK</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Order Desk</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">A clearer way to manage orders.</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="h-14 border-b border-dark-outline-variant bg-dark-surface-container-low px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Workspace</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">/</span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Inbox / Simulator</span>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3B2608] text-[#FCD34D]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#FBBF24]" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-body text-label-md">Simulation mode</span>
+        </span>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Heading -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-dark-on-surface text-balance">Inbox / Simulator</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">Test a buyer message, preview how it is handled, and record simulated payments in one place.</p>
+          </div>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">How it works</span>
+            <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+          </button>
+        </section>
+
+        <!-- Top KPI Strip -->
+        <section aria-label="Workspace metrics" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Total orders</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">No orders created yet</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-secondary-container text-dark-on-secondary-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+            </span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pending orders</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Nothing awaiting action</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-surface-container text-dark-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            </span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Inventory status</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-primary">Stock OK</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Ready to receive orders</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-dark-primary-container text-dark-on-primary-container shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+            </span>
+          </article>
+        </section>
+
+        <!-- Primary 2-Column Workspace (Redesigned without Pipeline Text Flow) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column: Buyer Message Composer & Quick Demos -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- Send a Message Card -->
+            <!-- COMPONENT: card-action -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDb_6uiZ3OytOmwdvLUay1u6p2r71Tw7tbRJBAaeRLs50vqchcwnssKgMp_2tJ7aVldaKKfjwypIIqV3oz8K7EIzuVxKsqX65LF0ihiojcPXYkPdKGqLLXq6pRFXWMNPTFGxStsJIwrEhV2306eshL7clfw-FzaAp-YeYLulXzrUc1lXIQrMsTwOV7Y0CDgNerDNAAwikQDEm1batciUGzEJHfOUnnTrhzhiPbZs43QvBCjVAy_4gSgePfr" alt="Shop buyer avatar" class="w-11 h-11 rounded-full object-cover border border-dark-outline-variant shrink-0" data-stitch-original-src="b353f1454831f07e===../../images/shop_owner_avatar.jpg">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Send a message</h2>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Simulate a buyer&#39;s WhatsApp order or enquiry.</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-body text-label-sm shrink-0">BUYER VIEW</span>
+              </header>
+
+              <form class="flex flex-col gap-gutter-md">
+                <!-- COMPONENT: input-field-text -->
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+                  <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Buyer / shop name</span>
+                  <input id="buyer-name-input" type="text" placeholder="e.g. Sharma Ji Kirana" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-state-change ease-state-change">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs w-full">
+                  <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Message</span>
+                  <textarea id="buyer-message-input" rows="4" placeholder="Type a product enquiry or order..." class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none transition-colors duration-state-change ease-state-change resize-y"></textarea>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">mic</span>
+                    <span data-design-text-token="label-md" class="font-body text-label-md">Record voice</span>
+                  </button>
+
+                  <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">attach_file</span>
+                    <span data-design-text-token="label-md" class="font-body text-label-md">Attach file</span>
+                  </button>
+
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Audio, image or PDF · Max 200 MB</span>
+                </div>
+              </form>
+
+              <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-dark-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Messages stay inside this simulator.</span>
+                <!-- COMPONENT: button-with-icon -->
+                <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary hover:bg-dark-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>
+                </button>
+              </footer>
+                <div id="send-status" style="margin-top:12px;padding:10px;border-radius:8px;font-size:14px;display:none;"></div>
+            </article>
+
+            <!-- Need a Starting Point Card -->
+            <article class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+                <h2 data-design-text-token="title-md" class="font-body text-title-md text-dark-on-surface">Need a starting point?</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Tap a demo message to prefill the composer</span>
+              </header>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <!-- COMPONENT: card-interactive-2 -->
+                <div role="button" tabindex="0" onclick="prefillDemo(&#39;Sharma Ji Kirana&#39;, &#39;Aaj 10 bags of Tata Salt 1kg aur 5 cartons of Fortune Oil 1L bhej dena.&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-dark-primary hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hinglish 1 · Daily staples</span>
+                  <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                </div>
+                <div role="button" tabindex="0" onclick="prefillDemo(&#39;Gupta General Store&#39;, &#39;Kal 3 units Surf Excel 1kg aur 2 bags Madhur Sugar 5kg bhejna.&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-dark-primary hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hinglish 2 · Cleaning &amp; sugar</span>
+                  <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                </div>
+                <div role="button" tabindex="0" onclick="prefillDemo(&#39;Patel Super Bazaar&#39;, &#39;4 bags Aashirvaad Atta 10kg aur 2 bags India Gate Basmati 25kg chahiye please kal deliver.&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-dark-primary hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hinglish 3 · Atta &amp; rice</span>
+                  <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                </div>
+                <div role="button" tabindex="0" onclick="prefillDemo(&#39;Sharma Ji Kirana&#39;, &#39;Aaj 5 boxes Parle G biscuits aur 2 units Amul Ghee 1L bhejo.&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-dark-primary hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hinglish 4 · Snacks &amp; ghee</span>
+                  <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                </div>
+                <div role="button" tabindex="0" onclick="prefillDemo(&#39;Gupta General Store&#39;, &#39;3 units Kissan Ketchup 1L aur 2 boxes Tata Tea Gold 500g bhej dena today.&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-dark-primary hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-dark-on-surface">Hinglish 5 · Ketchup &amp; tea</span>
+                  <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                </div>
+              </div>
+              <div class="rounded bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-dark-on-surface">Over-credit test</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-pretty">Seeded starting state (if unchanged): Yadav Corner Shop has ₹7,500 outstanding against an ₹8,000 limit. Ten Aashirvaad Atta 10kg bags cost ₹4,200, taking the balance to ₹11,700—₹3,700 over. Expected: HOLD in Approval Queue; payment and credit checks still gate dispatch.</p>
+                </div>
+                <button type="button" onclick="prefillDemo(&#39;Yadav Corner Shop&#39;, &#39;Aata 10kg 10 bag chahiye&#39;)" class="self-start inline-flex items-center gap-gutter-xs rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-label-md text-dark-on-surface hover:bg-dark-surface-container">
+                  Load over-credit test
+                </button>
+              </div>
+
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">info</span>
+                <span>Voice uses OpenAI when configured, otherwise demo output. Image and PDF reading are demo-only.</span>
+              </p>
+            </article>
+          </div>
+
+          <!-- Right Column: Visual Ready Card + Send Payment -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+            <!-- Visual Workspace Preview Card (Replaces Pipeline Text Flow) -->
+            <article class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md overflow-hidden flex flex-col">
+              <div class="bg-dark-surface-container p-gutter-md flex items-center justify-center border-b border-dark-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQsIf-ch01e7Hw0az91gktpSdgAOG_OtMD-QYTR0-61HaGnBOp2xMeTL0T0_jYqbEgSOgpZJ8AOTS38ghZ7_vC5rFY0FPIPdWlnsJht2qB3CiiMenRstnfOLw5gJyYj_XjWMh5K4mTFc94SlbtQNHMNQcMhco-2Mt0yW9ud3Tl-CJjNLqbe_x8cdxZfd0khmP-EQi-WhbJuv_Gszs29qk2pVNYTsuGHcNcklka2L1_Cl6xChrgq27fIhE" alt="Order Desk WhatsApp workspace illustration" class="w-full h-44 object-cover rounded" data-stitch-original-src="8d957f1900177779===../../images/order_desk_empty.jpg">
+              </div>
+              <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-md" class="font-body text-title-md text-dark-on-surface">Your next order starts here</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-pretty">Send a buyer message or pick a starting point on the left to preview extracted items, stock checks, and order creation.</p>
+              </div>
+            </article>
+
+            <!-- Send Payment Card -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Send payment</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Record a simulated payment against an order.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-[#3B2608] text-[#FCD34D] font-body text-label-sm shrink-0">SIMULATED</span>
+              </header>
+
+              <form class="flex flex-col gap-gutter-md">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Order ID</span>
+                    <input type="text" placeholder="Enter an order ID" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Amount (₹)</span>
+                    <input type="text" placeholder="0.00" inputmode="decimal" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-body-md text-dark-on-surface tabular-nums placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+                  </label>
+                </div>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">UPI reference</span>
+                  <input type="text" placeholder="e.g. UPI123456789" class="w-full rounded bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-mono text-mono-sm text-dark-on-surface placeholder:font-body placeholder:text-body-md placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-1 focus:ring-dark-primary focus:outline-none">
+                </label>
+
+                <div class="rounded bg-dark-surface-container border border-dashed border-dark-outline-variant px-3 py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">upload_file</span>
+                    <div class="flex flex-col">
+                      <span data-design-text-token="label-md" class="font-body text-label-md text-dark-on-surface">Attach screenshot (optional)</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">JPG or PNG · Not proof of payment</span>
+                    </div>
+                  </div>
+                  <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-label-md hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change shrink-0">
+                    Browse
+                  </button>
+                </div>
+
+                <!-- Warning Callout -->
+                <div class="rounded bg-[#3B2608] p-gutter-md flex flex-col gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="material-symbols-outlined text-title-md text-[#FCD34D] shrink-0" aria-hidden="true">warning</span>
+                    <div class="flex flex-col gap-gutter-xs">
+                      <span data-design-text-token="label-lg" class="font-body text-label-lg text-[#FCD34D]">Pending is not paid</span>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm text-[#FCD34D] text-pretty">This saves an unverified payment attempt. Only a payment-provider webhook confirms receipt.</p>
+                    </div>
+                  </div>
+                  <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-md" class="font-body text-label-md">Mock payment gateway</span>
+                    <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">north_east</span>
+                  </button>
+                </div>
+              </form>
+
+              <footer class="pt-gutter-xs">
+                <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-dark-primary text-dark-on-primary hover:bg-dark-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg">Save pending payment</span>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+
+        <!-- Bottom Full-Width Recent Orders Table -->
+        <section class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-lg" class="font-body text-title-lg text-dark-on-surface">Recent orders</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Orders created in this workspace will appear here.</p>
+            </div>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">View Order Tracker</span>
+              <span class="material-symbols-outlined text-title-md text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+            </button>
+          </header>
+
+          <!-- COMPONENT: table-standard -->
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-dark-outline-variant bg-dark-surface-container-low">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-dark-surface-container border-b border-dark-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Order ID</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Buyer / Shop</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-dark-on-surface-variant">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Status</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-right text-dark-on-surface-variant">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Amount</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-right text-dark-on-surface-variant">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm uppercase tracking-wider">Created</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="5" class="px-4 py-8 text-center">
+                    <div class="flex items-center justify-center gap-gutter-sm text-dark-on-surface-variant">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+                      <span data-design-text-token="body-md" class="font-body text-body-md">No orders yet. Send your first message to get started.</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function prefillDemo(buyer, message) {
+      var buyerInput = document.getElementById('buyer-name-input');
+      var messageInput = document.getElementById('buyer-message-input');
+      if (buyerInput) buyerInput.value = buyer;
+      if (messageInput) {
+        messageInput.value = message;
+        messageInput.focus();
+      }
+    }
+
+    (function wireSendButton() {
+      var API_BASE = 'http://localhost:8000';
+      var sendBtn = document.querySelector('button[data-component-id="button-with-icon"]');
+      var buyerInput = document.getElementById('buyer-name-input');
+      var messageInput = document.getElementById('buyer-message-input');
+      var statusDiv = document.getElementById('send-status');
+
+      if (!sendBtn || !buyerInput || !messageInput || !statusDiv) return;
+
+      function showStatus(text, kind) {
+        statusDiv.style.display = 'block';
+        statusDiv.textContent = text;
+        if (kind === 'success') {
+          statusDiv.style.background = '#D7F8E7';
+          statusDiv.style.color = '#003828';
+          statusDiv.style.border = '1px solid #86EFAC';
+        } else {
+          statusDiv.style.background = '#FFDAD6';
+          statusDiv.style.color = '#93000A';
+          statusDiv.style.border = '1px solid #FCA5A5';
+        }
+        setTimeout(function () { statusDiv.style.display = 'none'; }, 5000);
+      }
+
+      sendBtn.addEventListener('click', function () {
+        var buyer = buyerInput.value.trim();
+        var message = messageInput.value.trim();
+        if (!buyer || !message) {
+          showStatus('Please enter both buyer name and message.', 'error');
+          return;
+        }
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
+        showStatus('', 'success');
+
+        var formData = new FormData();
+        formData.append('buyer_raw', buyer);
+        formData.append('buyer_id', buyer);
+        formData.append('msg_type', 'text');
+        formData.append('content', message);
+
+        fetch(API_BASE + '/webhook/message', {
+          method: 'POST',
+          body: formData,
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          sendBtn.disabled = false;
+          var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
+          sendBtn.innerHTML = btnHtml;
+          if (data && data.order_id) {
+            showStatus('Message sent! Order ' + data.order_id + ' created.', 'success');
+            buyerInput.value = '';
+            messageInput.value = '';
+          } else {
+            showStatus('Send failed: ' + (data.detail || JSON.stringify(data)), 'error');
+          }
+        })
+        .catch(function (err) {
+          sendBtn.disabled = false;
+          var btnHtml = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span><span data-design-text-token="label-lg" class="font-body text-label-lg">Send message</span>';
+          sendBtn.innerHTML = btnHtml;
+          showStatus('Error: ' + err.message, 'error');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

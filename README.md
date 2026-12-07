@@ -45,15 +45,16 @@ See the **Deploy on Render** section below for the steps. `SIE_API_KEY` and
 
 - **Backend:** Python 3.12, FastAPI, SQLModel, SQLite (`orders.db`)
 - **Frontend:** Streamlit dashboard (`frontend/streamlit_app.py`)
-- **UI theme:** Google Stitch exports in `themes/light/` for the inbox and
+- **UI theme:** Theme-specific Google Stitch exports for the inbox and
   configuration views; live order, payment, stock, summary, approval, ledger,
-  and audit views are rendered by Streamlit
+  and audit views are rendered by Streamlit with light/dark dashboard CSS
 - **AI gateway:** Superlinked (SIE) Serverless, wrapped in `app/sie_client.py` — every AI call goes through this one file
 - **Deploy:** Render Blueprint (`render.yaml`) — API + dashboard in one click
 
 ## How the dashboard UI is built
 
-The inbox simulator and configuration page use Google Stitch HTML exports.
+The inbox simulator and configuration page use Google Stitch HTML exports for
+the selected light or dark theme.
 Order, approval, stock, payment, summary, khata, and audit pages load live API
 data in Streamlit instead of showing the exports' sample transactions.
 Navigation is handled by a single Streamlit sidebar.
@@ -63,23 +64,27 @@ summary, khata, and audit queries are scoped to that ID; existing database
 records are preserved but do not appear in a new browser session. Catalogue
 products and stock remain shared.
 
-**Where the files live.** The Stitch exports are **tracked in this repo** at
-`themes/light/`. Locally, `render_stitch_page()` searches, in order:
+**Where the files live.** The Stitch exports are **tracked in this repo** under
+`themes/<theme>/`. Locally, `render_stitch_page()` searches the selected theme,
+in order:
 
-1. `../../themes/light` (workspace root — preferred when present, so edits
+1. `../../themes/<theme>` (workspace root — preferred when present, so edits
    re-exported from Stitch show up locally without a copy step)
-2. `themes/light` — **the tracked copy** (this is what Render uses)
-3. `frontend/stitch/light` — alternative vendored location
+2. `themes/<theme>` — **the tracked copy** (this is what Render uses)
+3. `frontend/stitch/<theme>` — alternative vendored location
 
 If none exist it shows an error listing every path it tried instead of failing
 silently.
 
-> **After re-exporting the Stitch files, sync the tracked copy** or Render will
-> keep serving the old one:
+> **After re-exporting the inbox or configuration page, sync its light and dark
+> copies** or Render will keep serving the old one:
 >
-> ```bash
+> ```powershell
 > # from the repo root (whatsapp-order-desk/)
-> robocopy "..\..\themes\light" "themes\light" /E
+> Copy-Item "..\..\themes\light\daily_simulator.html" "themes\light\daily_simulator.html" -Force
+> Copy-Item "..\..\themes\light\configure.html" "themes\light\configure.html" -Force
+> Copy-Item "..\..\themes\dark\daily_simulator.html" "themes\dark\daily_simulator.html" -Force
+> Copy-Item "..\..\themes\dark\configure.html" "themes\dark\configure.html" -Force
 > ```
 
 **CSS ownership — one rule lives in one file.** These are already defined by

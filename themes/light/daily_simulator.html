@@ -405,6 +405,15 @@
                     <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">north_east</span>
                   </div>
                 </div>
+                <div class="rounded bg-light-surface-container border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                  <div>
+                    <h3 data-design-text-token="title-sm" class="font-body text-title-sm text-light-on-surface">Over-credit test</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Seeded starting state (if unchanged): Yadav Corner Shop has ₹7,500 outstanding against an ₹8,000 limit. Ten Aashirvaad Atta 10kg bags cost ₹4,200, taking the balance to ₹11,700—₹3,700 over. Expected: HOLD in Approval Queue; payment and credit checks still gate dispatch.</p>
+                  </div>
+                  <button type="button" onclick="prefillDemo(&#39;Yadav Corner Shop&#39;, &#39;Aata 10kg 10 bag chahiye&#39;)" class="self-start inline-flex items-center gap-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-label-md text-light-on-surface hover:bg-light-surface-container">
+                    Load over-credit test
+                  </button>
+                </div>
   
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant flex items-center gap-gutter-xs">
                   <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">info</span>
@@ -744,9 +753,24 @@
           setStatus(statusDiv, 'Bill ready for order ' + order.id + '. Order ID and amount are filled in below.', 'success', 8000);
         }
 
-        function pollOrder(orderId, attempt) {
-          fetch(API_BASE + '/orders/' + encodeURIComponent(orderId))
+        function fetchOrderWithRetry(orderId, retriesRemaining) {
+          return fetch(API_BASE + '/orders/' + encodeURIComponent(orderId))
             .then(getJson)
+            .catch(function (error) {
+              if (!(error instanceof TypeError) || retriesRemaining <= 0) throw error;
+              if (latestOrderId === orderId) {
+                setStatus(statusDiv, 'Temporary connection issue while loading the order. Retrying…', 'success');
+              }
+              return new Promise(function (resolve) {
+                setTimeout(resolve, 1000);
+              }).then(function () {
+                return fetchOrderWithRetry(orderId, retriesRemaining - 1);
+              });
+            });
+        }
+
+        function pollOrder(orderId, attempt) {
+          fetchOrderWithRetry(orderId, 3)
             .then(function (order) {
               if (latestOrderId !== orderId) return;
               var processing = ['received', 'reading', 'extracting', 'matching', 'deciding'];
@@ -759,7 +783,10 @@
             })
             .catch(function (error) {
               if (latestOrderId === orderId) {
-                setStatus(statusDiv, 'Could not load the order bill: ' + error.message, 'error', 10000);
+                var message = error instanceof TypeError
+                  ? 'API at ' + API_BASE + ' is unreachable from this browser. Check that the backend is running and API_BASE_URL is correct.'
+                  : error.message;
+                setStatus(statusDiv, 'Could not load the order bill: ' + message, 'error', 10000);
               }
             });
         }

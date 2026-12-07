@@ -41,7 +41,7 @@ st.set_page_config(
 # ── Theme ─────────────────────────────────────────────────────────────────────
 load_css(get_theme())
 
-# ── Google Stitch pages (themes/light) ───────────────────────────────────────
+# ── Google Stitch pages ──────────────────────────────────────────────────────
 # Embedded edge-to-edge: fit the iframe to the viewport so there is exactly ONE
 # scrollbar, no blank strip above the design, and nothing cut off.
 #
@@ -89,12 +89,13 @@ _REPO = _HERE.parent                          # .../whatsapp-order-desk
 # needs _REPO.parent.parent - NOT _REPO.parent, which stops at
 # infer-a-thon-2026 and finds nothing.
 _ROOT = _REPO.parent.parent
-_STITCH_CANDIDATES = (
-    _ROOT / "themes" / "light",               # workspace root (local layout)
-    _REPO / "themes" / "light",               # vendored into the repo
-    _HERE / "stitch" / "light",               # vendored under frontend/
-)
-_STITCH_DIR = next((c for c in _STITCH_CANDIDATES if c.is_dir()), None)
+def _stitch_dir(theme: str) -> _Path | None:
+    candidates = (
+        _ROOT / "themes" / theme,               # workspace root (local layout)
+        _REPO / "themes" / theme,               # vendored into the repo
+        _HERE / "stitch" / theme,               # vendored under frontend/
+    )
+    return next((candidate for candidate in candidates if candidate.is_dir()), None)
 
 _BILL_HANDOFF_SCRIPT = r"""
 <script>
@@ -205,13 +206,21 @@ _BILL_HANDOFF_SCRIPT = r"""
 
 def render_stitch_page(filename: str) -> None:
     """Embed one Google Stitch HTML page inside Streamlit's iframe."""
-    if _STITCH_DIR is None:
+    stitch_dir = _stitch_dir(get_theme())
+    if stitch_dir is None:
         st.error(
-            "Stitch page folder not found. Looked in:\n\n"
-            + "\n".join(f"- `{c}`" for c in _STITCH_CANDIDATES)
+            f"{get_theme().title()} theme folder not found. Looked in:\n\n"
+            + "\n".join(
+                f"- `{candidate}"
+                for candidate in (
+                    _ROOT / "themes" / get_theme(),
+                    _REPO / "themes" / get_theme(),
+                    _HERE / "stitch" / get_theme(),
+                )
+            )
         )
         return
-    path = _STITCH_DIR / filename
+    path = stitch_dir / filename
     if not path.exists():
         st.error(f"Stitch page not found: `{path}`")
         return
@@ -272,7 +281,7 @@ def render_stitch_page(filename: str) -> None:
     html = html.replace("</head>", session_script + "</head>", 1)
     html = html.replace(
         "</head>",
-        "<style>aside { display: none !important; }</style></head>",
+        "<style>aside { display: none !important; } main h1 { margin-left: 8px !important; }</style></head>",
         1,
     )
     # height=900 + scrolling=True as specified; the CSS above fits the frame to
@@ -464,7 +473,7 @@ def render_stock_assistant():
                                 )
 
 def render_session_orders():
-    _render_page_title("Order Tracker", "inset")
+    _render_page_title("Order Tracker")
     orders = api_get("/orders", timeout=10)
     if orders is None:
         st.error("Could not load this session's orders. Check that the API is running.")
@@ -551,7 +560,7 @@ def render_session_orders():
 
 
 def render_session_approvals():
-    st.title("Approval queue")
+    _render_page_title("Approval queue")
     approvals = api_get("/approvals", timeout=10)
     if approvals is None:
         st.error("Could not load this session's approvals. Check that the API is running.")
@@ -627,7 +636,7 @@ def render_session_approvals():
 
 
 def render_session_payments():
-    st.title("Payments & dues")
+    _render_page_title("Payments & dues")
     with st.form("session-payment-form"):
         order_id = st.text_input("Order ID")
         amount = st.number_input("Amount (₹)", min_value=0.01, step=1.0)
@@ -653,7 +662,7 @@ def render_session_payments():
 
 
 def render_session_summary():
-    _render_page_title("Daily Summary", "outset")
+    _render_page_title("Daily Summary")
     summary = api_get("/api/daily-summary", timeout=10)
     if summary is None:
         st.error("Could not load this session's summary. Check that the API is running.")
@@ -704,7 +713,7 @@ def render_session_summary():
 
 
 def render_session_khata():
-    st.title("Khata ledger")
+    _render_page_title("Khata ledger")
     orders = api_get("/orders", timeout=10)
     payments = api_get("/payments", timeout=10)
     if orders is None or payments is None:
@@ -740,7 +749,7 @@ def render_session_khata():
 
 
 def render_session_audit():
-    _render_page_title("Audit Log", "outset")
+    _render_page_title("Audit Log")
     entries = api_get("/audit", timeout=10)
     if entries is None:
         st.error("Could not load this session's audit log. Check that the API is running.")
@@ -867,9 +876,9 @@ def _render_dashboard_html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
-def _render_page_title(title: str, alignment: str = "default") -> None:
+def _render_page_title(title: str) -> None:
     st.markdown(
-        f'<h1 class="od-page-title od-page-title--{alignment}">'
+        '<h1 class="od-page-title">'
         f"{_escape_html(title)}</h1>",
         unsafe_allow_html=True,
     )
@@ -943,6 +952,7 @@ elif st.session_state["page"] == "✅ Approval Queue":
 # PAGE 4: STOCK MANAGER
 # ══════════════════════════════════════════════════════════════════════════════
 elif st.session_state["page"] == "📦 Stock Manager":
+    _render_page_title("Stock Manager")
     render_stock_assistant()
     render_session_stock()
 

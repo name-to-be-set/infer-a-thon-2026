@@ -8,7 +8,7 @@ header[data-testid="stHeader"] [data-testid="stMainMenuButton"] {display: none !
 section[data-testid="stMain"] {
   left: 280px !important;
   width: calc(100vw - 280px) !important;
-  padding: 0 !important;
+  padding: 0 0 0 16px !important;
   margin: 0 !important;
   min-height: 100vh !important;
 }
@@ -44,8 +44,9 @@ span[data-testid="stIconMaterial"] {
 
 /* ── Sidebar ──────────────────────────────────────────────────────────────── */
 section[data-testid="stSidebar"] {
-  background: #0B0F0D !important;
-  border-right: 1px solid #3F4944 !important;
+  background: linear-gradient(165deg, #111A15 0%, #0B0F0D 100%) !important;
+  border-right: 1px solid #2D3C33 !important;
+  box-shadow: 8px 0 26px rgba(0, 0, 0, 0.2) !important;
   width: 280px !important;
   min-width: 280px !important;
   display: block !important;
@@ -57,16 +58,39 @@ section[data-testid="stSidebar"] > div {
   padding: 0 !important;
 }
 section[data-testid="stSidebar"] .stSidebarContent {padding-top: 0 !important;}
-section[data-testid="stSidebar"] h3 {color: #E0E3DF !important;}
+section[data-testid="stSidebar"] h3 {
+  color: #E0E3DF !important;
+  font-size: 20px !important;
+  letter-spacing: -0.3px !important;
+  margin: 12px 10px 4px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid #2D3C33 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+  padding: 0 10px 8px !important;
+  color: #A8B5AC !important;
+}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+  font-size: 12px !important;
+  letter-spacing: 0.02em !important;
+}
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] div[role="radiogroup"] label {
   color: #BEC9C2 !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {display: none !important;}
-section[data-testid="stSidebar"] div[role="radiogroup"] {gap: 4px !important;}
+section[data-testid="stSidebar"] div[role="radiogroup"] {
+  gap: 4px !important;
+  box-sizing: border-box !important;
+  padding: 7px !important;
+  margin-top: 8px !important;
+  border: 1px solid #2D3C33 !important;
+  border-radius: 14px !important;
+  background: rgba(24, 35, 29, 0.72) !important;
+}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-  border-radius: 8px !important;
-  padding: 8px 10px 8px 7px !important;
+  border-radius: 10px !important;
+  padding: 9px 10px 9px 7px !important;
   border-left: 3px solid transparent !important;
   transition: background 140ms ease, color 140ms ease, transform 140ms ease !important;
 }
@@ -74,10 +98,15 @@ section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
   background: #1C211E !important;
   transform: translateX(2px);
 }
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:focus-visible) {
+  outline: 2px solid #85D7B5 !important;
+  outline-offset: 2px !important;
+}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
   background: #304D40 !important;
   color: #85D7B5 !important;
   border-left-color: #85D7B5 !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2) !important;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
   color: #85D7B5 !important;
@@ -87,17 +116,19 @@ section[data-testid="stSidebar"] div[data-testid="stButton"] > button {
   justify-content: flex-start !important;
   border: 1px solid #3F4944 !important;
   border-radius: 10px !important;
-  background: #181D1A !important;
+  background: linear-gradient(135deg, #202C25 0%, #171E1A 100%) !important;
   color: #85D7B5 !important;
   font-size: 13px !important;
   font-weight: 600 !important;
-  padding: 9px 12px !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18) !important;
   transition: background 140ms ease, border-color 140ms ease, transform 140ms ease !important;
 }
 section[data-testid="stSidebar"] div[data-testid="stButton"] > button:hover {
   background: #1C211E !important;
   border-color: #88938D !important;
   transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25) !important;
 }
 header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
 section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {
@@ -105,6 +136,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {
   background: #181D1A !important;
   color: #85D7B5 !important;
   border: 1px solid #3F4944 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24) !important;
   transition: background 140ms ease, transform 140ms ease !important;
 }
 header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"]:hover,
@@ -113,28 +145,20 @@ section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"]:hover {
   transform: scale(1.04);
 }
 
-/* ── Sidebar collapsed state ──────────────────────────────────────────────── */
-section[data-testid="stSidebar"][data-collapsed="true"],
-section[data-testid="stSidebar"].collapsed {
+/* Streamlit exposes the expand control only while the sidebar is collapsed. */
+[data-testid="stAppViewContainer"]:has([data-testid="stExpandSidebarButton"]) section[data-testid="stSidebar"] {
   width: 0 !important;
   min-width: 0 !important;
 }
-section[data-testid="stSidebar"][data-collapsed="true"] > div,
-section[data-testid="stSidebar"].collapsed > div {
+[data-testid="stAppViewContainer"]:has([data-testid="stExpandSidebarButton"]) section[data-testid="stSidebar"] > div {
   width: 0 !important;
   min-width: 0 !important;
 }
-section[data-testid="stSidebar"][data-collapsed="true"] ~ section[data-testid="stMain"],
-section[data-testid="stSidebar"].collapsed ~ section[data-testid="stMain"] {
+[data-testid="stAppViewContainer"]:has([data-testid="stExpandSidebarButton"]) section[data-testid="stMain"] {
   left: 0 !important;
   margin-left: 0 !important;
   width: 100vw !important;
-}
-section[data-testid="stSidebar"][data-collapsed="true"] ~ div > section[data-testid="stMain"],
-section[data-testid="stSidebar"].collapsed ~ div > section[data-testid="stMain"] {
-  left: 0 !important;
-  margin-left: 0 !important;
-  width: 100vw !important;
+  padding-left: 52px !important;
 }
 
 /* ── Sidebar brand & nav ─────────────────────────────────────────────────── */
@@ -201,10 +225,8 @@ section[data-testid="stSidebar"].collapsed ~ div > section[data-testid="stMain"]
   font-weight: 400 !important;
   line-height: 1.25 !important;
   letter-spacing: -0.5px !important;
-  margin: 0 0 18px !important;
+  margin: 0 0 18px 8px !important;
 }
-.od-page-title--inset {margin-left: 12px !important;}
-.od-page-title--outset {margin-left: -12px !important;}
 .metrics {display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;}
 .metric {
   background: #0B0F0D; border: 1px solid #3F4944; border-radius: 12px;
