@@ -66,17 +66,51 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {display: none !im
 section[data-testid="stSidebar"] div[role="radiogroup"] {gap: 4px !important;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label {
   border-radius: 8px !important;
-  padding: 8px 10px !important;
+  padding: 8px 10px 8px 7px !important;
+  border-left: 3px solid transparent !important;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease !important;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
   background: #EBEFEB !important;
+  transform: translateX(2px);
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
   background: #D7F8E7 !important;
   color: #003828 !important;
+  border-left-color: #00533D !important;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
   color: #003828 !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  border: 1px solid #BEC9C2 !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  color: #00533D !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 9px 12px !important;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button:hover {
+  background: #EBEFEB !important;
+  border-color: #6F7A73 !important;
+  transform: translateY(-1px);
+}
+header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  color: #00533D !important;
+  border: 1px solid #BEC9C2 !important;
+  transition: background 140ms ease, transform 140ms ease !important;
+}
+header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"]:hover,
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"]:hover {
+  background: #D7F8E7 !important;
+  transform: scale(1.04);
 }
 
 /* ── Sidebar collapsed state ──────────────────────────────────────────────── */
@@ -160,6 +194,17 @@ section[data-testid="stSidebar"].collapsed ~ div > section[data-testid="stMain"]
   margin: 0 0 6px 0; letter-spacing: -0.5px;
 }
 .page-head p {font-size: 14px !important; color: #3F4944 !important; margin: 0;}
+.od-page-title {
+  color: #181D1A !important;
+  font-family: "Alata", "Instrument Sans", sans-serif !important;
+  font-size: 36px !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.5px !important;
+  margin: 0 0 18px !important;
+}
+.od-page-title--inset {margin-left: 12px !important;}
+.od-page-title--outset {margin-left: -12px !important;}
 .metrics {display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;}
 .metric {
   background: #FFFFFF; border: 1px solid #E5E9ED; border-radius: 12px;
@@ -193,3 +238,17 @@ section[data-testid="stSidebar"].collapsed ~ div > section[data-testid="stMain"]
   width: auto !important;
 }
 .stButton > button:hover {background: #003828 !important;}
+
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stSelectbox"] [role="combobox"] {
+  background: #FFFFFF !important;
+  color: #181D1A !important;
+  border-color: #BEC9C2 !important;
+}
+div[data-testid="stDataFrame"] {
+  border: 1px solid #BEC9C2 !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+}

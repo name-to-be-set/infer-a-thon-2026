@@ -464,7 +464,7 @@ def render_stock_assistant():
                                 )
 
 def render_session_orders():
-    st.title("Order tracker")
+    _render_page_title("Order Tracker", "inset")
     orders = api_get("/orders", timeout=10)
     if orders is None:
         st.error("Could not load this session's orders. Check that the API is running.")
@@ -653,7 +653,7 @@ def render_session_payments():
 
 
 def render_session_summary():
-    st.title("Daily summary")
+    _render_page_title("Daily Summary", "outset")
     summary = api_get("/api/daily-summary", timeout=10)
     if summary is None:
         st.error("Could not load this session's summary. Check that the API is running.")
@@ -740,7 +740,7 @@ def render_session_khata():
 
 
 def render_session_audit():
-    st.title("Audit log")
+    _render_page_title("Audit Log", "outset")
     entries = api_get("/audit", timeout=10)
     if entries is None:
         st.error("Could not load this session's audit log. Check that the API is running.")
@@ -867,6 +867,14 @@ def _render_dashboard_html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
+def _render_page_title(title: str, alignment: str = "default") -> None:
+    st.markdown(
+        f'<h1 class="od-page-title od-page-title--{alignment}">'
+        f"{_escape_html(title)}</h1>",
+        unsafe_allow_html=True,
+    )
+
+
 # ── Page / navigation state ───────────────────────────────────────────────────────────────────
 if "page" not in st.session_state:
     st.session_state["page"] = "📥 Inbox / Simulator"
@@ -894,6 +902,15 @@ if "page_navigation" not in st.session_state:
 with st.sidebar:
     st.markdown("### 🛒 Order Desk")
     st.caption("WhatsApp Operations")
+    current_theme = get_theme()
+    theme_label = (
+        "☀️ Switch to light theme"
+        if current_theme == "dark"
+        else "🌙 Switch to dark theme"
+    )
+    if st.button(theme_label, key="theme-toggle"):
+        st.session_state["theme"] = "light" if current_theme == "dark" else "dark"
+        st.rerun()
     st.markdown("**Workspace**")
     st.radio(
         "Workspace navigation",
