@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from sqlmodel import Session, select
 from app.models import Catalogue, Customer, Order, OrderItem
 from app.config import settings
+from app.services.pricing import PricingService
 
 logger = logging.getLogger("decide")
 
@@ -118,7 +119,21 @@ def decide(
 
     # ── Rule 4: Credit limit check ────────────────────────────────────────────
     # First compute estimated order value from items we can fill
-    total_value = 0.0
+    order_price = PricingService(session).calculate_order_price(
+        customer_id,
+        [
+            {
+                "sku": item["sku"],
+                "name": item.get("name", "Unknown"),
+                "unit": item.get("unit", "unit"),
+                "qty_requested": item["qty"],
+            }
+            for item in matched_items
+        ],
+    )
+    total_value = sum(
+        line.qty_requested * line.unit_price for line in order_price.lines
+    )
     stock_issues = []
     stock_ok_items = []
 
@@ -129,8 +144,6 @@ def decide(
         if not prod:
             continue
         unit_price = prod.price
-        item_value = unit_price * qty_req
-        total_value += item_value
 
         if prod.stock < qty_req:
             qty_fill = prod.stock
@@ -182,8 +195,7 @@ def decide(
 
     # ── Rule 5: Minimum order value ───────────────────────────────────────────
     # Only check if we have items to fill
-    filled_value = sum(d.qty_to_fill * d.unit_price for d in stock_ok_items)
-    filled_value += sum(d.qty_to_fill * d.unit_price for d in stock_issues)
+    filled_value = order_price.subtotal
     if filled_value < settings.MIN_ORDER_VALUE and total_value > 0:
         reasons.append(
             f"Order value Rs. {filled_value:.0f} is below minimum "
@@ -253,6 +265,6 @@ def decide(
         reasons=reasons,
         filled=filled,
         pending=pending,
-        total_value=total_value,
+        total_value=order_price.grand_total,
         needs_approval=True,       # all money-committing orders need approval
     )

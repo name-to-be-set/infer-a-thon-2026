@@ -88,7 +88,9 @@ class InvoiceService:
         line_total = 0.0
         for i, item in enumerate(items, start=1):
             filled_qty = float(item.qty_filled or 0)
-            qty = filled_qty if filled_qty > 0 else float(item.qty_requested or 0)
+            if filled_qty <= 0:
+                continue
+            qty = filled_qty
             rate = float(item.unit_price or 0)
             amount = round(qty * rate, 2)
             line_total += amount

@@ -341,6 +341,43 @@ class OrderPipelineTests(unittest.TestCase):
         self.assertEqual(decision.status, "ASK")
         self.assertIn("add_items", decision.ask_fields)
 
+    def test_partial_order_value_uses_only_filled_quantity(self):
+        with Session(self.engine) as session:
+            decision = decide.decide(
+                session=session,
+                customer_id="C-002",
+                matched_items=[{
+                    "sku": "SURF-1KG",
+                    "name": "Surf Excel 1kg",
+                    "qty": 24,
+                    "unit": "unit",
+                }],
+                unmatched_items=[],
+                ask_items=[],
+            )
+
+        self.assertEqual(decision.status, "PARTIAL")
+        self.assertEqual(decision.total_value, 20 * 99)
+
+    def test_litre_package_size_is_not_used_as_requested_quantity(self):
+        text = (
+            "Hi, please send 10 bags of Tata Salt 1kg and "
+            "5 cartons of Fortune Oil 1L."
+        )
+        with patch(
+            "app.pipeline.extract.sie.extract_entities",
+            return_value=SimpleNamespace(data={"entities": {}}, mock=True),
+        ):
+            result = extract.extract(text)
+
+        self.assertEqual(
+            [(item.text, item.qty, item.unit) for item in result.items],
+            [
+                ("Tata Salt 1kg", 10, "bag"),
+                ("Fortune Oil 1L", 5, "carton"),
+            ],
+        )
+
     def test_questions_and_greetings_are_non_order_intents(self):
         self.assertEqual(understand.detect_intent("What is the Maggi price?"), "question")
         self.assertEqual(understand.detect_intent("Namaste"), "greeting")

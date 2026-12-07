@@ -95,12 +95,28 @@ class InvoiceTests(unittest.TestCase):
             item.qty_requested = 3
             item.qty_filled = 1
             session.add(item)
+            session.add(OrderItem(
+                order_id="ORD-INV-001",
+                raw_text="Unfilled item",
+                sku="UNFILLED",
+                name="Unfilled item",
+                qty_requested=2,
+                qty=2,
+                qty_filled=0,
+                qty_pending=2,
+                unit="unit",
+                unit_price=99.0,
+                line_total=0.0,
+                match_score=0.9,
+                item_status="pending",
+            ))
             session.commit()
             pdf = InvoiceService(session).generate_invoice_pdf("ORD-INV-001")
 
         text = _pdf_text(pdf)
         self.assertIn("1,450.00", text)
         self.assertNotIn("4,350.00", text)
+        self.assertNotIn("Unfilled item", text)
 
     def test_invoice_missing_order_raises(self):
         with Session(self.engine) as session:

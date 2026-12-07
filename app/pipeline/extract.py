@@ -62,7 +62,7 @@ _NUMBER_PATTERN = "|".join(
 )
 _UNIT_PATTERN = (
     r"cartons?|cases?|box(?:es)?|packets?|packs?|pkts?|peti|basta|bags?|sacks?|"
-    r"dozen|doz|darjan|kg|kgs|grams?|g|litres?|ltr|ml|pcs?|units?|nos"
+    r"dozen|doz|darjan|kg|kgs|grams?|g|litres?|ltr|ml|l|pcs?|units?|nos"
 )
 _QUANTITY_PATTERN = re.compile(
     rf"(?P<number>\d+(?:\.\d+)?|(?<!\w)(?:{_NUMBER_PATTERN})(?!\w))"
