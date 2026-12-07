@@ -96,6 +96,112 @@ _STITCH_CANDIDATES = (
 )
 _STITCH_DIR = next((c for c in _STITCH_CANDIDATES if c.is_dir()), None)
 
+_BILL_HANDOFF_SCRIPT = r"""
+<script>
+  window.addEventListener("orderdesk:prepare-bill", async function (event) {
+    const orderId = event.detail && event.detail.orderId;
+    if (!orderId) return;
+
+    let panel = document.getElementById("orderdesk-bill-handoff");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "orderdesk-bill-handoff";
+      panel.style.cssText = "margin:20px auto;padding:24px;max-width:980px;border:1px solid #d9e2ec;border-radius:16px;background:#fff;color:#172b4d;font:14px Arial,sans-serif;box-shadow:0 8px 24px rgba(16,24,40,.08)";
+      document.body.prepend(panel);
+    }
+    panel.innerHTML = "<strong>Preparing bill...</strong>";
+
+    const escapeHtml = function (value) {
+      return String(value == null ? "" : value).replace(/[&<>\"']/g, function (char) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char];
+      });
+    };
+    const money = function (value) {
+      return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    };
+
+    try {
+      const response = await fetch(API_BASE + "/orders/" + encodeURIComponent(orderId));
+      if (!response.ok) throw new Error("Order could not be loaded (" + response.status + ").");
+      const order = await response.json();
+      const decision = String(order.decision || "").toUpperCase();
+      const items = (order.items || []).filter(function (item) {
+        return Number(item.qty_filled || 0) > 0;
+      });
+      const amount = Number(order.total_value || 0);
+      if (["ACCEPT", "PARTIAL"].indexOf(decision) < 0 || amount <= 0 || !items.length) {
+        throw new Error("This order is not accepted with billable items yet.");
+      }
+
+      const fields = Array.from(document.querySelectorAll("input, textarea"));
+      fields.forEach(function (field) {
+        const labelText = field.labels ? Array.from(field.labels).map(function (label) {
+          return label.innerText || "";
+        }).join(" ") : "";
+        const hint = [field.id, field.name, field.placeholder, labelText].join(" ");
+        if (/order[\s_-]*id/i.test(hint)) {
+          field.value = order.id || orderId;
+          field.dispatchEvent(new Event("input", {bubbles:true}));
+          field.dispatchEvent(new Event("change", {bubbles:true}));
+        } else if (/\b(amount|total)\b/i.test(hint)) {
+          field.value = amount.toFixed(2);
+          field.dispatchEvent(new Event("input", {bubbles:true}));
+          field.dispatchEvent(new Event("change", {bubbles:true}));
+        }
+      });
+
+      const rows = items.map(function (item) {
+        const qty = Number(item.qty_filled || 0);
+        const unitPrice = Number(item.unit_price || 0);
+        return "<tr><td>" + escapeHtml(item.name || item.raw_text || "Item") +
+          "</td><td>" + qty + "</td><td>" + money(unitPrice) +
+          "</td><td>" + money(unitPrice * qty) + "</td></tr>";
+      }).join("");
+      panel.innerHTML =
+        "<div style='display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap'>" +
+        "<div><div style='color:#637083;font-size:12px;font-weight:700;letter-spacing:.08em'>CUSTOMER BILL</div>" +
+        "<h2 style='margin:6px 0 0'>Order " + escapeHtml(order.id || orderId) + "</h2></div>" +
+        "<div style='font-size:22px;font-weight:700'>" + money(amount) + "</div></div>" +
+        "<table style='width:100%;margin-top:20px;border-collapse:collapse;text-align:left'>" +
+        "<thead><tr><th style='padding:10px;border-bottom:1px solid #d9e2ec'>Product</th>" +
+        "<th style='padding:10px;border-bottom:1px solid #d9e2ec'>Qty</th>" +
+        "<th style='padding:10px;border-bottom:1px solid #d9e2ec'>Rate</th>" +
+        "<th style='padding:10px;border-bottom:1px solid #d9e2ec'>Line total</th></tr></thead>" +
+        "<tbody>" + rows + "</tbody></table>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px;flex-wrap:wrap'>" +
+        "<strong>Total due: " + money(amount) + "</strong>" +
+        "<button id='orderdesk-download-bill' type='button' style='padding:10px 16px;border:0;border-radius:8px;background:#176b57;color:#fff;font-weight:700;cursor:pointer'>Download PDF bill</button></div>";
+      const downloadButton = panel.querySelector("#orderdesk-download-bill");
+      downloadButton.addEventListener("click", async function () {
+        downloadButton.disabled = true;
+        try {
+          const pdfResponse = await fetch(API_BASE + "/api/invoice/" + encodeURIComponent(orderId));
+          if (!pdfResponse.ok) throw new Error("Bill download failed (" + pdfResponse.status + ").");
+          const url = URL.createObjectURL(await pdfResponse.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "invoice_" + orderId + ".pdf";
+          link.click();
+          URL.revokeObjectURL(url);
+        } catch (error) {
+          panel.insertAdjacentHTML("beforeend", "<p role='alert' style='color:#b42318'>" +
+            escapeHtml(error.message || "Bill download failed.") + "</p>");
+        } finally {
+          downloadButton.disabled = false;
+        }
+      });
+      panel.scrollIntoView({behavior:"smooth", block:"start"});
+    } catch (error) {
+      panel.innerHTML = "<strong style='color:#b42318'>Bill unavailable:</strong> " +
+        escapeHtml(error.message || "Could not prepare this bill.");
+    }
+  });
+</script>
+"""
+
 
 def render_stitch_page(filename: str) -> None:
     """Embed one Google Stitch HTML page inside Streamlit's iframe."""
@@ -112,6 +218,7 @@ def render_stitch_page(filename: str) -> None:
     html = path.read_text(encoding="utf-8")
     session_id = json.dumps(st.session_state["session_id"])
     api_base = json.dumps(API)
+    pending_bill_order_id = st.session_state.pop("pending_bill_order_id", None)
     session_script = f"""
     <script>
       window.ORDERDESK_SESSION_ID = {session_id};
@@ -124,11 +231,20 @@ def render_stitch_page(filename: str) -> None:
       }};
     </script>
     """
+    session_script += _BILL_HANDOFF_SCRIPT
     html = html.replace(
         "var API_BASE = 'http://localhost:8000';",
         f"var API_BASE = {api_base};",
         1,
     )
+    if pending_bill_order_id:
+        prepare_bill_script = (
+            "<script>window.dispatchEvent(new CustomEvent("
+            "'orderdesk:prepare-bill',{detail:{orderId:"
+            + json.dumps(pending_bill_order_id)
+            + "}}));</script>"
+        )
+        html = html.replace("</body>", prepare_bill_script + "</body>", 1)
     html = html.replace("</head>", session_script + "</head>", 1)
     html = html.replace(
         "</head>",
