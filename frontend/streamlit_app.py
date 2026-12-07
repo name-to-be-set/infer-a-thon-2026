@@ -229,6 +229,30 @@ def render_stitch_page(filename: str) -> None:
         headers.set("X-Session-ID", window.ORDERDESK_SESSION_ID);
         return orderdeskFetch(input, Object.assign({{}}, init, {{ headers: headers }}));
       }};
+      document.addEventListener("DOMContentLoaded", function () {{
+        document.querySelectorAll("aside").forEach(function (aside) {{
+          aside.remove();
+        }});
+        const pageByLabel = {{
+          "Inbox / Simulator": "inbox",
+          "Order Tracker": "order",
+          "Daily Summary": "summary",
+          "Khata Ledger": "khata",
+          "Approval Queue": "approvals",
+          "Stock Manager": "stock",
+          "Payments & Dues": "payments",
+          "Audit Log": "audit",
+          "Config & Metrics": "config"
+        }};
+        document.querySelectorAll("nav a").forEach(function (link) {{
+          const label = (link.textContent || "").replace(/\\s+/g, " ").trim();
+          const page = pageByLabel[label];
+          if (page) {{
+            link.href = "?page=" + page;
+            link.target = "_top";
+          }}
+        }});
+      }});
     </script>
     """
     session_script += _BILL_HANDOFF_SCRIPT

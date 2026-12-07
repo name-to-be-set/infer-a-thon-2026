@@ -350,15 +350,16 @@
                   </label>
   
                   <div class="flex flex-wrap items-center gap-gutter-sm">
-                    <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+                    <button id="record-voice-btn" data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
                       <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">mic</span>
                       <span data-design-text-token="label-md" class="font-body text-label-md">Record voice</span>
                     </button>
   
-                    <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+                    <button id="attach-file-btn" data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-3 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
                       <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">attach_file</span>
                       <span data-design-text-token="label-md" class="font-body text-label-md">Attach file</span>
                     </button>
+                    <input id="buyer-file-input" type="file" accept="audio/*,image/*,.pdf" hidden>
   
                     <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Audio, image or PDF · Max 200 MB</span>
                   </div>
@@ -599,8 +600,72 @@
         var savePaymentButton = document.getElementById('save-pending-payment');
         var paymentStatus = document.getElementById('payment-status');
         var latestOrderId = null;
+        var recordVoiceButton = document.getElementById('record-voice-btn');
+        var attachFileButton = document.getElementById('attach-file-btn');
+        var buyerFileInput = document.getElementById('buyer-file-input');
+        var mediaRecorder = null;
+        var recordedChunks = [];
+        var recordedFile = null;
+        var selectedFile = null;
 
         if (!sendBtn || !buyerInput || !messageInput || !statusDiv) return;
+
+        document.querySelectorAll('form').forEach(function (form) {
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+          });
+        });
+
+        if (attachFileButton && buyerFileInput) {
+          attachFileButton.addEventListener('click', function () {
+            buyerFileInput.click();
+          });
+          buyerFileInput.addEventListener('change', function () {
+            selectedFile = buyerFileInput.files.length ? buyerFileInput.files[0] : null;
+            recordedFile = null;
+            if (selectedFile) {
+              setStatus(statusDiv, 'Attached: ' + selectedFile.name, 'success', 5000);
+            }
+          });
+        }
+
+        if (recordVoiceButton && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          recordVoiceButton.addEventListener('click', async function () {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+              mediaRecorder.stop();
+              recordVoiceButton.disabled = true;
+              recordVoiceButton.querySelector('span:last-child').textContent = 'Processing…';
+              return;
+            }
+            try {
+              var stream = await navigator.mediaDevices.getUserMedia({audio: true});
+              recordedChunks = [];
+              mediaRecorder = new MediaRecorder(stream);
+              mediaRecorder.addEventListener('dataavailable', function (event) {
+                if (event.data && event.data.size) recordedChunks.push(event.data);
+              });
+              mediaRecorder.addEventListener('stop', function () {
+                stream.getTracks().forEach(function (track) { track.stop(); });
+                var blob = new Blob(recordedChunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+                recordedFile = new File([blob], 'recording.webm', {type: blob.type});
+                selectedFile = null;
+                if (buyerFileInput) buyerFileInput.value = '';
+                recordVoiceButton.disabled = false;
+                recordVoiceButton.querySelector('span:last-child').textContent = 'Record again';
+                setStatus(statusDiv, 'Voice recorded. It will be sent with the next message.', 'success', 5000);
+              });
+              mediaRecorder.start();
+              recordVoiceButton.querySelector('span:last-child').textContent = 'Stop recording';
+              setStatus(statusDiv, 'Recording in progress. Select Stop recording when finished.', 'success');
+            } catch (error) {
+              setStatus(statusDiv, 'Microphone access failed: ' + error.message, 'error', 8000);
+            }
+          });
+        } else if (recordVoiceButton) {
+          recordVoiceButton.addEventListener('click', function () {
+            setStatus(statusDiv, 'Voice recording is not supported by this browser.', 'error', 8000);
+          });
+        }
 
         function setStatus(element, text, kind, hideAfter) {
           element.style.display = 'block';
@@ -702,8 +767,13 @@
         sendBtn.addEventListener('click', function () {
           var buyer = buyerInput.value.trim();
           var message = messageInput.value.trim();
-          if (!buyer || !message) {
-            setStatus(statusDiv, 'Please enter both buyer name and message.', 'error', 5000);
+          var attachment = recordedFile || selectedFile;
+          if (!buyer) {
+            setStatus(statusDiv, 'Please enter the buyer / shop name.', 'error', 5000);
+            return;
+          }
+          if (!message && !attachment) {
+            setStatus(statusDiv, 'Enter a message or attach a voice, image, or PDF file.', 'error', 5000);
             return;
           }
           sendBtn.disabled = true;
@@ -712,8 +782,21 @@
           var formData = new FormData();
           formData.append('buyer_raw', buyer);
           formData.append('buyer_id', buyer);
-          formData.append('msg_type', 'text');
-          formData.append('content', message);
+          if (attachment) {
+            var fileName = (attachment.name || '').toLowerCase();
+            var attachmentType = 'image';
+            if (attachment.type.indexOf('audio/') === 0 || /\.(wav|mp3|ogg|m4a|flac|webm)$/.test(fileName)) {
+              attachmentType = 'voice';
+            } else if (attachment.type === 'application/pdf' || /\.pdf$/.test(fileName)) {
+              attachmentType = 'pdf';
+            }
+            formData.append('msg_type', attachmentType);
+            formData.append('content', message);
+            formData.append('file', attachment);
+          } else {
+            formData.append('msg_type', 'text');
+            formData.append('content', message);
+          }
 
           fetch(API_BASE + '/webhook/message', {
             method: 'POST',
@@ -729,6 +812,9 @@
               setStatus(statusDiv, 'Order ' + data.order_id + ' received. Preparing its bill…', 'success');
               buyerInput.value = '';
               messageInput.value = '';
+              recordedFile = null;
+              selectedFile = null;
+              if (buyerFileInput) buyerFileInput.value = '';
               pollOrder(data.order_id, 0);
             } else {
               setStatus(statusDiv, 'Send failed: ' + JSON.stringify(data), 'error', 8000);
