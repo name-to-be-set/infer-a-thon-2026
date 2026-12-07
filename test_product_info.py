@@ -42,6 +42,7 @@ class ProductInfoTests(unittest.TestCase):
                 stock_qty=15,
             ))
             session.add(Order(id="ORD-PRODUCT"))
+            session.add(Order(id="ORD-AMBIG"))
             session.commit()
 
     def tearDown(self):
@@ -53,17 +54,18 @@ class ProductInfoTests(unittest.TestCase):
                 session, "What is the price and stock of Maggi 12?"
             )
         self.assertEqual(
-            answer,
-            "Maggi Masala 12-pack: Rs 12 per box, "
-            "40 boxes currently available.",
+            answer.text,
+            "Maggi Masala 12-pack: Rs 12 per box, 40 boxes currently available.",
         )
+        self.assertFalse(answer.needs_clarification)
 
     def test_asks_for_pack_size_when_product_is_ambiguous(self):
         with Session(self.engine) as session:
             answer = product_info.answer_product_question(
                 session, "Is Maggi in stock?"
             )
-        self.assertEqual(answer, "Which product and pack size should I check?")
+        self.assertEqual(answer.text, "Which product and pack size should I check?")
+        self.assertTrue(answer.needs_clarification)
 
     def test_non_product_question_is_not_intercepted(self):
         with Session(self.engine) as session:
@@ -95,6 +97,27 @@ class ProductInfoTests(unittest.TestCase):
         self.assertIn("Rs 12 per box", outbound.text)
         self.assertEqual(outbound.guard_verdict, "pass")
         self.assertFalse(outbound.commits_money)
+
+    def test_pipeline_keeps_ambiguous_product_question_in_asking_state(self):
+        with patch.object(db, "engine", self.engine):
+            run_pipeline(
+                "ORD-AMBIG",
+                "text",
+                "Is Maggi in stock?",
+                file_path=None,
+            )
+
+        with Session(self.engine) as session:
+            order = session.get(Order, "ORD-AMBIG")
+            outbound = session.exec(
+                select(OutboundMessage).where(
+                    OutboundMessage.order_id == "ORD-AMBIG"
+                )
+            ).first()
+
+        self.assertEqual(order.status, OrderStatus.asking)
+        self.assertEqual(order.decision, "ASK")
+        self.assertIn("pack size", outbound.text)
 
     def test_seeded_demo_buyer_names_match_at_existing_threshold(self):
         expected = {

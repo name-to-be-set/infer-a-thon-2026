@@ -324,13 +324,16 @@ def run_pipeline(
             ):
                 return
 
-            product_answer = (
+            product_response = (
                 product_info.answer_product_question(session, text, und.language)
                 if und.intent == "question"
                 else None
             )
-            if product_answer is not None:
-                guard_result = guard.check(product_answer, order_context="product_info")
+            if product_response is not None:
+                product_answer = product_response.text
+                guard_result = guard.check(
+                    product_answer, order_context="product_info"
+                )
                 if guard_result.blocked:
                     product_answer = "Please ask the shopkeeper for product information."
                     guard_result = guard.check(
@@ -339,10 +342,16 @@ def run_pipeline(
                     if guard_result.blocked:
                         raise RuntimeError("Product information reply failed the guard")
 
-                order.status = OrderStatus.completed
-                order.decision = "ANSWERED"
+                needs_clarification = product_response.needs_clarification
+                order.status = (
+                    OrderStatus.asking if needs_clarification
+                    else OrderStatus.completed
+                )
+                order.decision = "ASK" if needs_clarification else "ANSWERED"
                 order.decision_reasons = json.dumps([
-                    "Product information answered from the active catalogue."
+                    "Product details need clarification."
+                    if needs_clarification
+                    else "Product information answered from the active catalogue."
                 ])
                 session.add(order)
                 session.commit()

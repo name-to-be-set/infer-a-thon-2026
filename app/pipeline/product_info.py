@@ -1,6 +1,7 @@
 """Answer product price and stock questions from the live catalogue."""
 
 import re
+from dataclasses import dataclass
 from typing import Optional
 
 from sqlmodel import Session, select
@@ -20,6 +21,12 @@ _STOCK_TERMS = re.compile(
 )
 
 
+@dataclass(frozen=True)
+class ProductAnswer:
+    text: str
+    needs_clarification: bool = False
+
+
 def _normalise(value: str) -> str:
     return " ".join(re.findall(r"[\w]+", value.casefold()))
 
@@ -28,7 +35,7 @@ def answer_product_question(
     session: Session,
     text: str,
     language: str = "en",
-) -> Optional[str]:
+) -> Optional[ProductAnswer]:
     """Return a catalogue-backed answer, or None when this is not a product query."""
     asks_price = bool(_PRICE_TERMS.search(text))
     asks_stock = bool(_STOCK_TERMS.search(text))
@@ -52,10 +59,10 @@ def answer_product_question(
 
     if not candidates:
         if language == "hi":
-            return "कौन-सा उत्पाद और पैक चाहिए?"
+            return ProductAnswer("कौन-सा उत्पाद और पैक चाहिए?", True)
         if language == "bn":
-            return "কোন পণ্য এবং কোন প্যাকটি জানতে চাইছেন?"
-        return "Which product and pack size do you mean?"
+            return ProductAnswer("কোন পণ্য এবং কোন প্যাকটি জানতে চাইছেন?", True)
+        return ProductAnswer("Which product and pack size do you mean?", True)
 
     longest_match = max(length for length, _ in candidates)
     products = {
@@ -65,10 +72,10 @@ def answer_product_question(
     }
     if len(products) != 1:
         if language == "hi":
-            return "कृपया उत्पाद का नाम और पैक का आकार बताएं।"
+            return ProductAnswer("कृपया उत्पाद का नाम और पैक का आकार बताएं।", True)
         if language == "bn":
-            return "পণ্যের নাম এবং প্যাকের মাপটি বলবেন?"
-        return "Which product and pack size should I check?"
+            return ProductAnswer("পণ্যের নাম এবং প্যাকের মাপটি বলবেন?", True)
+        return ProductAnswer("Which product and pack size should I check?", True)
 
     product = next(iter(products.values()))
     details = []
@@ -97,4 +104,4 @@ def answer_product_question(
             details.append(f"{stock:g} {unit} পাওয়া যাচ্ছে")
         else:
             details.append(f"{stock:g} {unit} currently available")
-    return f"{product.name}: {', '.join(details)}."
+    return ProductAnswer(f"{product.name}: {', '.join(details)}.")
